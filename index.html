@@ -154,23 +154,24 @@
         .pdf-mode .analysis-card-body { display: block !important; }
         .pdf-mode .collapse-chevron { display: none !important; }
         .pdf-mode.pdf-portrait-center {
-            width: 710px !important;
-            max-width: 710px !important;
-            margin: 0 auto !important;
-            padding: 10px 14px !important;
-            box-sizing: border-box !important;
-        }
-        .pdf-mode.pdf-portrait-center #studentProgressReportSheet {
             width: 100% !important;
+            max-width: 100% !important;
             margin: 0 auto !important;
+            padding: 0 !important;
+            box-sizing: border-box !important;
+            background: #ffffff !important;
+        }
+        .pdf-mode.pdf-portrait-center,
+        .pdf-mode.pdf-portrait-center #studentProgressReportSheet {
+            border: 1.5px solid #000000 !important;
+            border-radius: 0 !important;
             padding: 14px 16px !important;
-            border: 1.5px solid #1e293b !important;
-            border-radius: 6px !important;
             page-break-inside: avoid !important;
             break-inside: avoid !important;
         }
         .pdf-mode.pdf-portrait-center table {
             font-size: 10px !important;
+            margin-top: 4px !important;
         }
         .pdf-mode.pdf-portrait-center th,
         .pdf-mode.pdf-portrait-center td {
@@ -208,9 +209,9 @@
             }
             body[data-print-target="portal-result"] #studentProgressReportSheet {
                 width: 100% !important;
-                max-width: 186mm !important;
+                max-width: 100% !important;
                 margin: 0 auto !important;
-                padding: 8mm 9mm !important;
+                padding: 7mm 8mm !important;
                 border: 1.5px solid #000000 !important;
                 border-radius: 0 !important;
                 page-break-inside: avoid !important;
@@ -601,9 +602,20 @@
             <div class="space-y-2.5">
 <input type="hidden" id="portalSheetIdInput">
 
-                <div>
-                    <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1" data-i18n="selectTerm">වාරය තෝරන්න</label>
-                    <select id="portalTermSelect" class="term-select w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm outline-none focus:ring-2 focus:ring-blue-500"></select>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1" data-i18n="selectTerm">වාරය තෝරන්න</label>
+                        <select id="portalTermSelect" class="term-select w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm outline-none focus:ring-2 focus:ring-blue-500"></select>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1" data-i18n="paperSizeLabel">මුද්‍රණ කඩදාසිය (Paper Size)</label>
+                        <select id="portalPaperSizeSelect" class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm outline-none focus:ring-2 focus:ring-blue-500">
+                            <option value="a4" selected>A4 (210 × 297 mm)</option>
+                            <option value="a5">A5 (148 × 210 mm)</option>
+                            <option value="letter">Letter (216 × 279 mm)</option>
+                            <option value="legal">Legal (216 × 356 mm)</option>
+                        </select>
+                    </div>
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -2068,6 +2080,7 @@
                 toastLogoUpdated: "පාසල් ලාංඡනය සාර්ථකව සුරකින ලදී!",
                 toastLogoRemoved: "පාසල් ලාංඡනය ඉවත් කරන ලදී.",
                 toastLogoInvalid: "කරුණාකර වලංගු පින්තූර ගොනුවක් (PNG/JPG) තෝරන්න.",
+                paperSizeLabel: "මුද්‍රණ කඩදාසිය (Paper Size)",
             }),
             en: Object.freeze({
                 appTitle: "School Marks Analyzer",
@@ -2367,6 +2380,7 @@
                 toastLogoUpdated: "School logo saved successfully!",
                 toastLogoRemoved: "School logo removed.",
                 toastLogoInvalid: "Please select a valid image file (PNG/JPG).",
+                paperSizeLabel: "Paper Size",
             }),
             ta: Object.freeze({
                 appTitle: "பாடசாலை புள்ளிகள் பகுப்பாய்வு",
@@ -2666,6 +2680,7 @@
                 toastLogoUpdated: "பாடசாலை சின்னம் வெற்றிகரமாகச் சேமிக்கப்பட்டது!",
                 toastLogoRemoved: "பாடசாலை சின்னம் நீக்கப்பட்டது.",
                 toastLogoInvalid: "சரியான படக் கோப்பை (PNG/JPG) தேர்ந்தெடுக்கவும்.",
+                paperSizeLabel: "தாள் அளவு (Paper Size)",
             })
         });
 
@@ -5105,40 +5120,102 @@
             });
         }
 
-        function printSection(targetKey) {
+        function printSection(targetKey, paperSize = 'a4') {
             stampPrintMetadata();
+            let dynStyle = document.getElementById('dynamicPortalPageStyle');
+            if (targetKey === 'portal-result') {
+                const sizeMap = { a4: 'A4', a5: 'A5', letter: 'letter', legal: 'legal' };
+                const cssSize = sizeMap[paperSize] || 'A4';
+                const stdMargin = paperSize === 'a5' ? '10mm' : '12mm';
+                if (!dynStyle) {
+                    dynStyle = document.createElement('style');
+                    dynStyle.id = 'dynamicPortalPageStyle';
+                    document.head.appendChild(dynStyle);
+                }
+                dynStyle.textContent = `@media print { @page { size: ${cssSize} portrait; margin: ${stdMargin}; } @page portraitPage { size: ${cssSize} portrait; margin: ${stdMargin}; } }`;
+            } else if (dynStyle) {
+                dynStyle.textContent = '';
+            }
             document.body.setAttribute('data-print-target', targetKey);
             window.print();
-            setTimeout(() => document.body.removeAttribute('data-print-target'), 300);
+            setTimeout(() => {
+                document.body.removeAttribute('data-print-target');
+                if (dynStyle) dynStyle.textContent = '';
+            }, 400);
         }
 
-        function exportCardToPDF(cardId, filename, orientation = 'landscape') {
+        function exportCardToPDF(cardId, filename, orientation = 'landscape', paperSize = 'a4') {
             const el = document.getElementById(cardId);
             if (!el || typeof html2pdf === 'undefined') return;
             stampPrintMetadata();
-            el.classList.add('pdf-mode');
-            if (orientation === 'portrait') el.classList.add('pdf-portrait-center');
+            const isPortrait = orientation === 'portrait';
             const prevMaxH = el.style.maxHeight;
             const prevOverflow = el.style.overflow;
+            const prevWidth = el.style.width;
+            const prevMargin = el.style.margin;
+
+            el.classList.add('pdf-mode');
             el.style.maxHeight = 'none';
             el.style.overflow = 'visible';
-            const targetWidth = orientation === 'portrait' ? 710 : Math.max(el.scrollWidth, 1120);
-            const pdfMargin = orientation === 'portrait' ? [0.35, 0.43, 0.35, 0.43] : [0.3, 0.3, 0.3, 0.3];
+
+            if (isPortrait) {
+                // Exact centered printable width (mm -> px at 96dpi) matching Print view with equal standard margins
+                const paperDimsMm = {
+                    a4: { w: 210, m: 12 },
+                    a5: { w: 148, m: 10 },
+                    letter: { w: 215.9, m: 12 },
+                    legal: { w: 215.9, m: 12 }
+                };
+                const spec = paperDimsMm[paperSize] || paperDimsMm.a4;
+                const contentWidthPx = Math.round((spec.w - spec.m * 2) * 3.7795);
+
+                el.classList.add('pdf-portrait-center');
+                el.style.width = `${contentWidthPx}px`;
+                el.style.margin = '0 auto';
+
+                html2pdf().set({
+                    margin: [spec.m, spec.m, spec.m, spec.m],
+                    filename,
+                    image: { type: 'jpeg', quality: 0.98 },
+                    html2canvas: { scale: 2, useCORS: true, logging: false, scrollX: 0, scrollY: 0, width: contentWidthPx, windowWidth: contentWidthPx },
+                    jsPDF: { unit: 'mm', format: paperSize, orientation: 'portrait' },
+                    pagebreak: { mode: ['avoid-all', 'css', 'legacy'] }
+                }).from(el).save().then(() => {
+                    el.classList.remove('pdf-mode', 'pdf-portrait-center');
+                    el.style.maxHeight = prevMaxH;
+                    el.style.overflow = prevOverflow;
+                    el.style.width = prevWidth;
+                    el.style.margin = prevMargin;
+                }).catch(() => {
+                    el.classList.remove('pdf-mode', 'pdf-portrait-center');
+                    el.style.maxHeight = prevMaxH;
+                    el.style.overflow = prevOverflow;
+                    el.style.width = prevWidth;
+                    el.style.margin = prevMargin;
+                });
+                return;
+            }
+
+            const targetWidth = Math.max(el.scrollWidth, 1120);
             html2pdf().set({
-                margin: pdfMargin,
+                margin: [0.3, 0.3, 0.3, 0.3],
                 filename,
                 image: { type: 'jpeg', quality: 0.98 },
                 html2canvas: { scale: 2, useCORS: true, logging: false, windowWidth: targetWidth },
-                jsPDF: { unit: 'in', format: 'a4', orientation },
+                jsPDF: { unit: 'in', format: paperSize, orientation },
                 pagebreak: { mode: ['css', 'legacy'] }
             }).from(el).save().then(() => {
-                el.classList.remove('pdf-mode', 'pdf-portrait-center');
+                el.classList.remove('pdf-mode');
                 el.style.maxHeight = prevMaxH;
                 el.style.overflow = prevOverflow;
+                el.style.width = prevWidth;
+                el.style.margin = prevMargin;
             }).catch(() => {
-                el.classList.remove('pdf-mode', 'pdf-portrait-center');
+                el.classList.remove('pdf-mode');
                 el.style.maxHeight = prevMaxH;
                 el.style.overflow = prevOverflow;
+                el.style.width = prevWidth;
+                el.style.margin = prevMargin;
             });
         }
 
@@ -5624,6 +5701,13 @@
                     }
                 });
 
+                // Total subjects for this class (including any subjects where the student was absent 'AB')
+                const classSubSet = new Set(entries.map(([k]) => k));
+                classmates.forEach(cm => {
+                    Object.keys(cm.marks || {}).forEach(sub => classSubSet.add(sub));
+                });
+                const totalClassSubjects = Math.max(classSubSet.size, entries.length);
+
                 resDiv.innerHTML = `<div id="studentProgressReportSheet" class="p-4 sm:p-5 rounded-2xl border-2 border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 space-y-3">
                     <!-- Official Progress Report Header -->
                     <div class="text-center border-b-2 border-slate-800 dark:border-slate-600 pb-2.5">
@@ -5689,7 +5773,7 @@
                         </div>
                         <div class="p-2 rounded-lg bg-indigo-50 dark:bg-slate-800 border border-indigo-200 dark:border-slate-700">
                             <div class="text-[10px] font-semibold text-slate-500">${escapeHtml(t('subjectsPassed40Label'))}</div>
-                            <div class="text-sm font-extrabold text-indigo-700 dark:text-indigo-400">${pass40Count} / ${satCount}</div>
+                            <div class="text-sm font-extrabold text-indigo-700 dark:text-indigo-400">${pass40Count} / ${totalClassSubjects}</div>
                         </div>
                     </div>
 
@@ -6317,19 +6401,21 @@
             });
             document.getElementById('btnPortalSearch')?.addEventListener('click', searchInPortal);
             document.getElementById('btnPrintPortalResult')?.addEventListener('click', () => {
-                const resBox = document.getElementById('portalSearchResults');
-                if (!resBox || !resBox.innerHTML.trim()) {
+                const sheetEl = document.getElementById('studentProgressReportSheet');
+                if (!sheetEl) {
                     return showToast(t('noDataFound'), 'warning');
                 }
-                printSection('portal-result');
+                const paperSize = document.getElementById('portalPaperSizeSelect')?.value || 'a4';
+                printSection('portal-result', paperSize);
             });
             document.getElementById('btnPdfPortalResult')?.addEventListener('click', () => {
-                const resBox = document.getElementById('portalSearchResults');
-                if (!resBox || !resBox.innerHTML.trim()) {
+                const sheetEl = document.getElementById('studentProgressReportSheet');
+                if (!sheetEl) {
                     return showToast(t('noDataFound'), 'warning');
                 }
+                const paperSize = document.getElementById('portalPaperSizeSelect')?.value || 'a4';
                 const adm = document.getElementById('portalSearchInput')?.value.trim() || 'Student';
-                exportCardToPDF('portalSearchResults', `Progress_Report_${adm}.pdf`, 'portrait');
+                exportCardToPDF('studentProgressReportSheet', `Progress_Report_${adm}.pdf`, 'portrait', paperSize);
             });
 
             // Logout
