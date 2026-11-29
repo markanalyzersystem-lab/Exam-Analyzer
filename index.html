@@ -602,20 +602,9 @@
             <div class="space-y-2.5">
 <input type="hidden" id="portalSheetIdInput">
 
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                    <div>
-                        <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1" data-i18n="selectTerm">වාරය තෝරන්න</label>
-                        <select id="portalTermSelect" class="term-select w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm outline-none focus:ring-2 focus:ring-blue-500"></select>
-                    </div>
-                    <div>
-                        <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1" data-i18n="paperSizeLabel">මුද්‍රණ කඩදාසිය (Paper Size)</label>
-                        <select id="portalPaperSizeSelect" class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm outline-none focus:ring-2 focus:ring-blue-500">
-                            <option value="a4" selected>A4 (210 × 297 mm)</option>
-                            <option value="a5">A5 (148 × 210 mm)</option>
-                            <option value="letter">Letter (216 × 279 mm)</option>
-                            <option value="legal">Legal (216 × 356 mm)</option>
-                        </select>
-                    </div>
+                <div>
+                    <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1" data-i18n="selectTerm">වාරය තෝරන්න</label>
+                    <select id="portalTermSelect" class="term-select w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm outline-none focus:ring-2 focus:ring-blue-500"></select>
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -1623,6 +1612,28 @@
             <div class="flex justify-end gap-2.5 pt-2">
                 <button type="button" id="modalCancelBtn" class="px-4 py-2.5 rounded-xl bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 font-bold text-xs sm:text-sm transition"></button>
                 <button type="button" id="modalConfirmBtn" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs sm:text-sm transition"></button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Paper Size Picker Modal (Shown under Print for Student Progress Report) -->
+    <div id="paperSizeModal" class="no-print hidden fixed inset-0 z-[9996] bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl max-w-sm w-full p-5 space-y-4">
+            <h3 class="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                <span>🖨️</span>
+                <span data-i18n="paperSizeLabel">මුද්‍රණ කඩදාසිය (Paper Size)</span>
+            </h3>
+            <div>
+                <select id="portalPaperSizeSelect" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm font-semibold outline-none focus:ring-2 focus:ring-blue-500">
+                    <option value="a4" selected>A4 (210 × 297 mm)</option>
+                    <option value="a5">A5 (148 × 210 mm)</option>
+                    <option value="letter">Letter (216 × 279 mm)</option>
+                    <option value="legal">Legal (216 × 356 mm)</option>
+                </select>
+            </div>
+            <div class="flex justify-end gap-2 pt-1">
+                <button type="button" id="btnCancelPaperModal" class="px-4 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 font-bold text-xs sm:text-sm transition" data-i18n="modalCancel">අවලංගු කරන්න</button>
+                <button type="button" id="btnConfirmPaperPrint" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm transition flex items-center gap-1.5"><span>🖨️</span><span data-i18n="printBtn">මුද්‍රණය</span></button>
             </div>
         </div>
     </div>
@@ -5159,39 +5170,63 @@
             el.style.overflow = 'visible';
 
             if (isPortrait) {
-                // Exact centered printable width (mm -> px at 96dpi) matching Print view with equal standard margins
+                // Restore original element immediately and render from a clean, unconstrained clone on document.body
+                el.classList.remove('pdf-mode');
+                el.style.maxHeight = prevMaxH;
+                el.style.overflow = prevOverflow;
+
                 const paperDimsMm = {
-                    a4: { w: 210, m: 12 },
-                    a5: { w: 148, m: 10 },
-                    letter: { w: 215.9, m: 12 },
-                    legal: { w: 215.9, m: 12 }
+                    a4: { w: 210, h: 297, m: 12 },
+                    a5: { w: 148, h: 210, m: 10 },
+                    letter: { w: 215.9, h: 279.4, m: 12 },
+                    legal: { w: 215.9, h: 355.6, m: 12 }
                 };
                 const spec = paperDimsMm[paperSize] || paperDimsMm.a4;
                 const contentWidthPx = Math.round((spec.w - spec.m * 2) * 3.7795);
 
-                el.classList.add('pdf-portrait-center');
-                el.style.width = `${contentWidthPx}px`;
-                el.style.margin = '0 auto';
+                const host = document.createElement('div');
+                host.style.position = 'fixed';
+                host.style.left = '0';
+                host.style.top = '0';
+                host.style.width = `${contentWidthPx}px`;
+                host.style.background = '#ffffff';
+                host.style.zIndex = '-9999';
+                host.style.pointerEvents = 'none';
+                host.style.margin = '0';
+                host.style.padding = '0';
+
+                const clone = el.cloneNode(true);
+                clone.classList.add('pdf-mode', 'pdf-portrait-center');
+                clone.style.width = `${contentWidthPx}px`;
+                clone.style.maxWidth = `${contentWidthPx}px`;
+                clone.style.margin = '0';
+                clone.style.boxSizing = 'border-box';
+                clone.style.background = '#ffffff';
+
+                host.appendChild(clone);
+                document.body.appendChild(host);
 
                 html2pdf().set({
                     margin: [spec.m, spec.m, spec.m, spec.m],
                     filename,
                     image: { type: 'jpeg', quality: 0.98 },
-                    html2canvas: { scale: 2, useCORS: true, logging: false, scrollX: 0, scrollY: 0, width: contentWidthPx, windowWidth: contentWidthPx },
+                    html2canvas: {
+                        scale: 2,
+                        useCORS: true,
+                        logging: false,
+                        scrollX: 0,
+                        scrollY: 0,
+                        x: 0,
+                        y: 0,
+                        width: contentWidthPx,
+                        windowWidth: contentWidthPx
+                    },
                     jsPDF: { unit: 'mm', format: paperSize, orientation: 'portrait' },
                     pagebreak: { mode: ['avoid-all', 'css', 'legacy'] }
-                }).from(el).save().then(() => {
-                    el.classList.remove('pdf-mode', 'pdf-portrait-center');
-                    el.style.maxHeight = prevMaxH;
-                    el.style.overflow = prevOverflow;
-                    el.style.width = prevWidth;
-                    el.style.margin = prevMargin;
+                }).from(clone).save().then(() => {
+                    host.remove();
                 }).catch(() => {
-                    el.classList.remove('pdf-mode', 'pdf-portrait-center');
-                    el.style.maxHeight = prevMaxH;
-                    el.style.overflow = prevOverflow;
-                    el.style.width = prevWidth;
-                    el.style.margin = prevMargin;
+                    host.remove();
                 });
                 return;
             }
@@ -6405,8 +6440,15 @@
                 if (!sheetEl) {
                     return showToast(t('noDataFound'), 'warning');
                 }
+                document.getElementById('paperSizeModal')?.classList.remove('hidden');
+            });
+            document.getElementById('btnCancelPaperModal')?.addEventListener('click', () => {
+                document.getElementById('paperSizeModal')?.classList.add('hidden');
+            });
+            document.getElementById('btnConfirmPaperPrint')?.addEventListener('click', () => {
                 const paperSize = document.getElementById('portalPaperSizeSelect')?.value || 'a4';
-                printSection('portal-result', paperSize);
+                document.getElementById('paperSizeModal')?.classList.add('hidden');
+                setTimeout(() => printSection('portal-result', paperSize), 80);
             });
             document.getElementById('btnPdfPortalResult')?.addEventListener('click', () => {
                 const sheetEl = document.getElementById('studentProgressReportSheet');
