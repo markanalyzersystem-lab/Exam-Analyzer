@@ -244,6 +244,7 @@
             body[data-print-target="analysis-stats"] #tab-analysis,
             body[data-print-target="analysis-master"] #tab-analysis,
             body[data-print-target="analysis-full"] #tab-analysis,
+            body[data-print-target="analysis-parallel"] #tab-analysis,
             body[data-print-target="admin-search"] #tab-marks,
             body[data-print-target="students-list"] #tab-students,
             body[data-print-target="teachers-list"] #tab-teachers,
@@ -266,6 +267,7 @@
             body[data-print-target="analysis-master"] #tab-analysis > *:not(#analysisFullReportContainer),
             body[data-print-target="analysis-master"] #analysisFullReportContainer > *:not(#analysisMasterCard),
             body[data-print-target="analysis-full"] #tab-analysis > *:not(#analysisFullReportContainer),
+            body[data-print-target="analysis-parallel"] #tab-analysis > *:not(#parallelCombinedCard),
             body[data-print-target="students-list"] #tab-students > *:not(#studentsListCard),
             body[data-print-target="teachers-list"] #tab-teachers > *:not(#teachersListCard) {
                 display: none !important;
@@ -871,16 +873,29 @@
                 <div id="searchResults" class="mt-4 space-y-3"></div>
             </div>
 
-            <!-- Subject Averages Chart Card -->
+            <!-- Subject Averages & Multi-Comparison Chart Card -->
             <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm">
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 mb-4 border-b border-slate-200 dark:border-slate-800">
-                    <h3 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white" data-i18n="chartTitle">විෂය සාමාන්‍යයන් ප්‍රස්තාරය</h3>
-                    <div class="flex flex-wrap gap-2">
+                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-3 mb-3 border-b border-slate-200 dark:border-slate-800">
+                    <div>
+                        <h3 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white" data-i18n="chartTitle">විෂය සාමාන්‍යයන් ප්‍රස්තාරය</h3>
+                        <p id="chartSubtitleInfo" class="text-xs font-semibold text-blue-600 dark:text-sky-400 mt-0.5"></p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <select id="chartCompareMode" class="px-3 py-2 rounded-xl bg-blue-50 dark:bg-slate-800 border border-blue-300 dark:border-slate-700 text-blue-800 dark:text-sky-300 font-bold text-xs sm:text-sm outline-none">
+                            <option value="terms">වාර අනුව සංසන්දනය (1, 2, 3)</option>
+                            <option value="classes">සමාන්තර පන්ති සංසන්දනය (6A vs 6B)</option>
+                            <option value="subject_terms">තනි විෂය — පන්ති සහ වාර</option>
+                            <option value="single">තනි වාරය / පන්තිය</option>
+                        </select>
                         <select id="chartTermSelect" class="term-select px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs sm:text-sm outline-none"></select>
                         <select id="chartGradeSelect" class="grade-select px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs sm:text-sm outline-none"></select>
+                        <select id="chartSubjectSelect" class="hidden px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs sm:text-sm outline-none"></select>
+                        <button type="button" id="btnDownloadChartPng" class="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition flex items-center gap-1" title="Download Graph Image">
+                            <span>📥</span><span data-i18n="downloadGraphBtn">PNG</span>
+                        </button>
                     </div>
                 </div>
-                <div class="relative w-full h-72 sm:h-80">
+                <div class="relative w-full h-80 sm:h-96">
                     <canvas id="marksChart"></canvas>
                 </div>
             </div>
@@ -1093,6 +1108,102 @@
                     </div>
                 </div>
             </div>
+            </div>
+
+            <!-- Parallel Grades Combined Marks & Rank Report Card (e.g., 6A + 6B Together) -->
+            <div id="parallelCombinedCard" class="card-printable bg-white dark:bg-slate-900 border-2 border-indigo-200 dark:border-indigo-900/70 rounded-2xl p-5 shadow-sm space-y-4">
+                <div class="print-header hidden text-center border-b-2 border-slate-900 pb-2.5 mb-3">
+                    <img class="dynamic-school-logo print-school-logo hidden" alt="School Logo">
+                    <h2 class="dynamic-school-name text-lg font-extrabold uppercase tracking-wide"></h2>
+                    <h4 class="text-sm font-bold mt-0.5" data-i18n="parallelReportTitle">සමාන්තර ශ්‍රේණි ඒකාබද්ධ ලකුණු සහ ස්ථාන විස්තරය</h4>
+                    <div class="flex justify-between items-center text-[11px] font-semibold mt-1.5 px-1">
+                        <span id="printParallelSubHeader"></span>
+                        <span class="print-date-stamp"></span>
+                    </div>
+                </div>
+
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-200 dark:border-slate-800 no-print">
+                    <div>
+                        <h3 class="text-base sm:text-lg font-extrabold text-indigo-800 dark:text-sky-300 flex items-center gap-2">
+                            <span>🔗</span>
+                            <span data-i18n="parallelReportTitle">සමාන්තර ශ්‍රේණි ඒකාබද්ධ ලකුණු සහ ස්ථාන විස්තරය</span>
+                        </h3>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5" data-i18n="parallelReportDesc">සමාන්තර පන්ති (උදා: 6A, 6B, 6C) සියලුම සිසුන් එකට එක් කර සමස්ත ශ්‍රේණි ස්ථානය සහ විෂය විශ්ලේෂණය සකසයි.</p>
+                    </div>
+                    <div class="flex flex-wrap gap-2 shrink-0">
+                        <button type="button" id="btnPrintParallelReport" class="btn-report-action bg-emerald-600 hover:bg-emerald-700 text-white"><span>🖨️</span><span data-i18n="printBtn">මුද්‍රණය</span></button>
+                        <button type="button" id="btnPdfParallelReport" class="btn-report-action bg-rose-600 hover:bg-rose-700 text-white"><span>📄</span><span data-i18n="pdfBtn">PDF බාගන්න</span></button>
+                    </div>
+                </div>
+
+                <!-- Parallel Filters & Class Multi-Select Pills -->
+                <div class="space-y-3 no-print">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1" data-i18n="selectTerm">වාරය</label>
+                            <select id="parallelTermSelect" class="term-select w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm outline-none focus:ring-2 focus:ring-indigo-500"></select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1" data-i18n="parallelGroupLabel">සමාන්තර ශ්‍රේණි කාණ්ඩය</label>
+                            <select id="parallelGroupSelect" class="w-full px-3 py-2 rounded-xl bg-indigo-50/70 dark:bg-slate-800 border border-indigo-300 dark:border-slate-700 text-sm font-bold text-indigo-800 dark:text-sky-300 outline-none focus:ring-2 focus:ring-indigo-500"></select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1" data-i18n="filterHighlightSubjectLabel">විෂය අනුව Highlight</label>
+                            <select id="parallelFilterSubject" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm outline-none"></select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1" data-i18n="genderFilterLabel">ගැහැණු / පිරිමි Filter</label>
+                            <select id="parallelGenderGroup" class="gender-group-select w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm outline-none"></select>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="text-xs font-bold text-slate-600 dark:text-slate-300" data-i18n="parallelSelectClassesLabel">එකතු කළ පන්ති:</span>
+                            <div id="parallelClassCheckboxes" class="flex flex-wrap gap-1.5"></div>
+                        </div>
+                        <label class="inline-flex items-center gap-2 px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 cursor-pointer text-xs font-semibold text-slate-700 dark:text-slate-300">
+                            <input type="checkbox" id="parallelShowGenderCol" class="w-4 h-4 rounded accent-indigo-600">
+                            <span data-i18n="showGenderColLabel">ගැහැණු / පිරිමි තීරුව එක් කරන්න</span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Live Summary Metadata Banner -->
+                <div class="p-3 rounded-xl bg-indigo-50/80 dark:bg-slate-800/70 border border-indigo-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm no-print">
+                    <div class="font-bold text-slate-800 dark:text-sky-300">
+                        🏫 <span class="dynamic-school-name"></span> &nbsp;|&nbsp; <span id="parallelVisibleMeta"></span>
+                    </div>
+                    <div id="parallelSummaryStats" class="font-bold text-indigo-700 dark:text-indigo-300"></div>
+                </div>
+
+                <!-- Combined Parallel Students Marks & Overall Rank Table -->
+                <div class="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
+                    <table class="w-full text-xs sm:text-sm text-center border-collapse">
+                        <thead class="bg-slate-100 dark:bg-slate-800/80 text-slate-700 dark:text-sky-300"><tr id="parallelTableHeadRow"></tr></thead>
+                        <tbody id="parallelTableBody" class="divide-y divide-slate-200 dark:divide-slate-800"></tbody>
+                    </table>
+                </div>
+
+                <!-- Combined Parallel Subject-wise 40%+ & Average Summary -->
+                <div id="parallelSubSummaryWrap" class="pt-2">
+                    <h4 class="text-xs sm:text-sm font-bold text-slate-700 dark:text-slate-200 mb-2" data-i18n="parallelSubjectSummaryTitle">සමාන්තර ශ්‍රේණි සමස්ත විෂය සාරාංශය (40%+ සහ සාමාන්‍යය)</h4>
+                    <div class="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
+                        <table class="w-full text-xs text-center border-collapse">
+                            <thead class="bg-indigo-50 dark:bg-slate-800 text-indigo-900 dark:text-sky-300"><tr id="parallelSubSumHeadRow"></tr></thead>
+                            <tbody id="parallelSubSumBody" class="divide-y divide-slate-200 dark:divide-slate-800"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="print-footer hidden pt-6 text-xs">
+                    <div class="grid grid-cols-3 gap-8 text-center pt-4">
+                        <div><div class="border-t border-dotted border-black pt-1 font-semibold" data-i18n="sigPreparedBy">සකස් කළේ (Prepared By)</div></div>
+                        <div><div class="border-t border-dotted border-black pt-1 font-semibold" data-i18n="sigClassTeacher">පන්තිභාර ගුරු (Class Teacher)</div></div>
+                        <div><div class="border-t border-dotted border-black pt-1 font-semibold" data-i18n="sigPrincipal">විදුහල්පති (Principal)</div></div>
+                    </div>
+                    <div class="text-center text-[10px] text-slate-600 mt-3">School Marks Analyzer | SmartSoft Education Cloud</div>
+                </div>
             </div>
         </div>
 
@@ -2092,6 +2203,21 @@
                 toastLogoRemoved: "පාසල් ලාංඡනය ඉවත් කරන ලදී.",
                 toastLogoInvalid: "කරුණාකර වලංගු පින්තූර ගොනුවක් (PNG/JPG) තෝරන්න.",
                 paperSizeLabel: "මුද්‍රණ කඩදාසිය (Paper Size)",
+                chartModeTerms: "වාර අනුව සංසන්දනය (1, 2, 3)",
+                chartModeClasses: "සමාන්තර පන්ති සංසන්දනය (උදා: 6A vs 6B)",
+                chartModeSubjectTerms: "තනි විෂය — පන්ති සහ වාර සංසන්දනය",
+                chartModeSingle: "තනි වාරය / පන්තිය",
+                downloadGraphBtn: "PNG",
+                parallelReportTitle: "සමාන්තර ශ්‍රේණි ඒකාබද්ධ ලකුණු සහ ස්ථාන විස්තරය",
+                parallelReportDesc: "සමාන්තර පන්ති (උදා: 6A, 6B, 6C) සියලුම සිසුන් එකට එක් කර සමස්ත ශ්‍රේණි ස්ථානය සහ විෂය විශ්ලේෂණය සකසයි.",
+                parallelGroupLabel: "සමාන්තර ශ්‍රේණි කාණ්ඩය",
+                parallelSelectClassesLabel: "එකතු කළ පන්ති:",
+                parallelCustomOpt: "අභිරුචි පන්ති තේරීම (Custom)",
+                parallelGradeSuffix: "ශ්‍රේණිය (සමාන්තර)",
+                parallelColClass: "පන්තිය",
+                parallelColOverallRank: "ශ්‍රේණි ස්ථානය",
+                parallelSubjectSummaryTitle: "සමාන්තර ශ්‍රේණි සමස්ත විෂය සාරාංශය (40%+ සහ සාමාන්‍යය)",
+                parallelSelectHint: "කරුණාකර එකතු කිරීමට සමාන්තර පන්ති තෝරන්න.",
             }),
             en: Object.freeze({
                 appTitle: "School Marks Analyzer",
@@ -2392,6 +2518,21 @@
                 toastLogoRemoved: "School logo removed.",
                 toastLogoInvalid: "Please select a valid image file (PNG/JPG).",
                 paperSizeLabel: "Paper Size",
+                chartModeTerms: "Compare Terms (Term 1, 2, 3)",
+                chartModeClasses: "Compare Parallel Classes (e.g. 6A vs 6B)",
+                chartModeSubjectTerms: "Single Subject — Classes & Terms",
+                chartModeSingle: "Single Term / Class",
+                downloadGraphBtn: "PNG",
+                parallelReportTitle: "Parallel Grades Combined Marks & Rank Report",
+                parallelReportDesc: "Combines all students from parallel classes (e.g. 6A, 6B, 6C) together to calculate overall grade rank and combined subject analysis.",
+                parallelGroupLabel: "Parallel Grade Group",
+                parallelSelectClassesLabel: "Included Classes:",
+                parallelCustomOpt: "Custom Class Selection",
+                parallelGradeSuffix: "Grade (Parallel)",
+                parallelColClass: "Class",
+                parallelColOverallRank: "Grade Rank",
+                parallelSubjectSummaryTitle: "Parallel Grade Combined Subject Summary (40%+ & Average)",
+                parallelSelectHint: "Please select parallel classes to combine.",
             }),
             ta: Object.freeze({
                 appTitle: "பாடசாலை புள்ளிகள் பகுப்பாய்வு",
@@ -2692,6 +2833,21 @@
                 toastLogoRemoved: "பாடசாலை சின்னம் நீக்கப்பட்டது.",
                 toastLogoInvalid: "சரியான படக் கோப்பை (PNG/JPG) தேர்ந்தெடுக்கவும்.",
                 paperSizeLabel: "தாள் அளவு (Paper Size)",
+                chartModeTerms: "தவணை ஒப்பீடு (தவணை 1, 2, 3)",
+                chartModeClasses: "இணை வகுப்பு ஒப்பீடு (உதா: 6A vs 6B)",
+                chartModeSubjectTerms: "ஒற்றைப் பாடம் — வகுப்புகள் & தவணைகள்",
+                chartModeSingle: "ஒற்றைத் தவணை / வகுப்பு",
+                downloadGraphBtn: "PNG",
+                parallelReportTitle: "இணை தரங்கள் ஒருங்கிணைந்த புள்ளி & நிலை அறிக்கை",
+                parallelReportDesc: "இணை வகுப்புகளின் (உதா: 6A, 6B, 6C) அனைத்து மாணவர்களையும் ஒன்றாக இணைத்து மொத்த தர நிலை மற்றும் பாடப் பகுப்பாய்வை உருவாக்குகிறது.",
+                parallelGroupLabel: "இணை தரக் குழு",
+                parallelSelectClassesLabel: "இணைக்கப்பட்ட வகுப்புகள்:",
+                parallelCustomOpt: "தனிப்பயன் வகுப்புத் தேர்வு",
+                parallelGradeSuffix: "தரம் (இணை)",
+                parallelColClass: "வகுப்பு",
+                parallelColOverallRank: "தர நிலை",
+                parallelSubjectSummaryTitle: "இணை தர மொத்த பாட சுருக்கம் (40%+ & சராசரி)",
+                parallelSelectHint: "இணைக்க வேண்டிய வகுப்புகளைத் தேர்ந்தெடுக்கவும்.",
             })
         });
 
@@ -3106,6 +3262,19 @@
                 `;
                 sel.value = ['combined', 'M', 'F', 'separate'].includes(prev) ? prev : 'combined';
             });
+
+            // 6. Chart Comparison Mode Select
+            const cmSel = document.getElementById('chartCompareMode');
+            if (cmSel) {
+                const prev = cmSel.value || 'terms';
+                cmSel.innerHTML = `
+                    <option value="terms">${escapeHtml(t('chartModeTerms'))}</option>
+                    <option value="classes">${escapeHtml(t('chartModeClasses'))}</option>
+                    <option value="subject_terms">${escapeHtml(t('chartModeSubjectTerms'))}</option>
+                    <option value="single">${escapeHtml(t('chartModeSingle'))}</option>
+                `;
+                cmSel.value = ['terms', 'classes', 'subject_terms', 'single'].includes(prev) ? prev : 'terms';
+            }
         }
 
         const SUBJECT_TRANSLATIONS = [
@@ -3236,6 +3405,7 @@
             // Re-render active UI sections while preserving unsaved inputs
             updateTable(true);
             updateAnalysisTables();
+            updateParallelCombinedTable();
             renderStudentsTable();
             renderTeachersTable();
             renderMappingSubjects();
@@ -3343,6 +3513,9 @@
             // 7. Single Student Entry Subjects & Student Dropdown
             loadStudentsForMarks(true);
             loadSingleEntrySubjects(savedSingleMarks);
+
+            // 8. Parallel Grades Combined Controls
+            populateParallelGroupControls(true);
 
             updateKPIs();
         }
@@ -4110,7 +4283,7 @@
             });
 
             if (tabName === 'marks') setTimeout(updateChart, 80);
-            if (tabName === 'analysis') updateAnalysisTables();
+            if (tabName === 'analysis') { updateAnalysisTables(); updateParallelCombinedTable(); }
             if (tabName === 'curriculum') renderMappingSubjects();
         }
 
@@ -4790,24 +4963,157 @@
             }).join('');
         }
 
+        // ============================================================
+        // PARALLEL GRADE GROUPING HELPER (e.g., 6A, 6B, 6-C -> Base "6")
+        // ============================================================
+        function extractBaseGradeLevel(gradeName) {
+            const raw = String(gradeName || '').trim();
+            const m = raw.match(/\d+/);
+            return m ? m[0] : raw.toLowerCase();
+        }
+
+        function getParallelGradeGroups() {
+            const groups = {};
+            grades.forEach(g => {
+                const base = extractBaseGradeLevel(g);
+                if (!groups[base]) groups[base] = [];
+                groups[base].push(g);
+            });
+            return groups;
+        }
+
+        function getClassesForChartComparison(selectedGrade) {
+            if (!selectedGrade) return grades.slice();
+            const base = extractBaseGradeLevel(selectedGrade);
+            const groups = getParallelGradeGroups();
+            const sameLevel = groups[base] || [selectedGrade];
+            return sameLevel.length > 1 ? sameLevel : grades.slice();
+        }
+
+        function computeSubjectAverageForPool(pool, sub) {
+            let sum = 0, cnt = 0;
+            pool.forEach(s => {
+                if (s.marks && s.marks[sub] !== undefined && s.marks[sub] !== '') {
+                    if (String(s.marks[sub]).toUpperCase() !== 'AB') {
+                        const n = parseFloat(s.marks[sub]);
+                        if (!isNaN(n)) { sum += n; cnt++; }
+                    }
+                }
+            });
+            return cnt ? parseFloat((sum / cnt).toFixed(2)) : 0;
+        }
+
         function updateChart() {
             const canvas = document.getElementById('marksChart');
             if (!canvas) return;
-            const term = document.getElementById('chartTermSelect')?.value || 'T1';
-            const grade = document.getElementById('chartGradeSelect')?.value;
-            const data = grade ? studentsData.filter(s => s.term === term && s.grade === grade) : [];
-            const subs = grade ? getCombinedSubjectsForGrade(grade, data) : [];
 
-            const avgs = subs.map(sub => {
-                let sum = 0, cnt = 0;
-                data.forEach(s => {
-                    if (s.marks && s.marks[sub] !== undefined) {
-                        if (s.marks[sub] !== 'AB') sum += parseFloat(s.marks[sub]) || 0;
-                        cnt++;
-                    }
+            const modeSel = document.getElementById('chartCompareMode');
+            const termSel = document.getElementById('chartTermSelect');
+            const gradeSel = document.getElementById('chartGradeSelect');
+            const subSel = document.getElementById('chartSubjectSelect');
+            const subtitleEl = document.getElementById('chartSubtitleInfo');
+
+            const mode = modeSel?.value || 'terms';
+            const term = termSel?.value || 'T1';
+            const grade = gradeSel?.value || grades[0] || '';
+
+            // Toggle control visibility based on comparison mode
+            if (termSel) termSel.classList.toggle('hidden', mode === 'terms' || mode === 'subject_terms');
+            if (subSel) subSel.classList.toggle('hidden', mode !== 'subject_terms');
+
+            const palette = [
+                'rgba(37, 99, 235, 0.85)',   // Blue
+                'rgba(16, 185, 129, 0.85)',  // Emerald
+                'rgba(245, 158, 11, 0.85)',  // Amber
+                'rgba(139, 92, 246, 0.85)',  // Violet
+                'rgba(239, 68, 68, 0.85)',   // Rose
+                'rgba(6, 182, 212, 0.85)',   // Cyan
+                'rgba(236, 72, 153, 0.85)'   // Pink
+            ];
+
+            let labels = [];
+            let datasets = [];
+            let showLegend = true;
+            let subtitleText = '';
+
+            if (mode === 'terms') {
+                // Compare Term 1 vs Term 2 vs Term 3 across all subjects for the selected Class
+                const allTermData = grade ? studentsData.filter(s => s.grade === grade) : [];
+                labels = grade ? getCombinedSubjectsForGrade(grade, allTermData) : [];
+                const termCodes = ['T1', 'T2', 'T3'];
+                datasets = termCodes.map((tc, idx) => {
+                    const pool = allTermData.filter(s => s.term === tc);
+                    return {
+                        label: displayTerm(tc),
+                        data: labels.map(sub => computeSubjectAverageForPool(pool, sub)),
+                        backgroundColor: palette[idx],
+                        borderRadius: 6,
+                        maxBarThickness: 28
+                    };
                 });
-                return cnt ? parseFloat((sum / cnt).toFixed(2)) : 0;
-            });
+                subtitleText = grade ? `${grade} — ${t('term1')} vs ${t('term2')} vs ${t('term3')}` : '';
+            } else if (mode === 'classes') {
+                // Compare Parallel Classes (e.g. 6A vs 6B vs 6C) across all subjects for selected Term
+                const targetClasses = getClassesForChartComparison(grade);
+                const poolAll = studentsData.filter(s => s.term === term && targetClasses.includes(s.grade));
+                const subSet = new Set();
+                targetClasses.forEach(c => getCombinedSubjectsForGrade(c, poolAll.filter(x => x.grade === c)).forEach(sb => subSet.add(sb)));
+                labels = Array.from(subSet);
+                datasets = targetClasses.map((cls, idx) => {
+                    const pool = poolAll.filter(s => s.grade === cls);
+                    return {
+                        label: cls,
+                        data: labels.map(sub => computeSubjectAverageForPool(pool, sub)),
+                        backgroundColor: palette[idx % palette.length],
+                        borderRadius: 6,
+                        maxBarThickness: 28
+                    };
+                });
+                subtitleText = targetClasses.length ? `${targetClasses.join(' vs ')} | ${displayTerm(term)}` : '';
+            } else if (mode === 'subject_terms') {
+                // Compare Parallel Classes across Term 1, Term 2, Term 3 for ONE selected Subject
+                const targetClasses = getClassesForChartComparison(grade);
+                const subSet = new Set();
+                targetClasses.forEach(c => getCombinedSubjectsForGrade(c, studentsData.filter(x => x.grade === c)).forEach(sb => subSet.add(sb)));
+                const availSubs = Array.from(subSet);
+
+                if (subSel) {
+                    const prevSub = subSel.value;
+                    subSel.innerHTML = availSubs.length
+                        ? availSubs.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('')
+                        : `<option value="">${escapeHtml(t('noSubjectsOpt'))}</option>`;
+                    if (prevSub && availSubs.includes(prevSub)) subSel.value = prevSub;
+                }
+                const chosenSub = subSel?.value || availSubs[0] || '';
+                labels = targetClasses;
+                const termCodes = ['T1', 'T2', 'T3'];
+                datasets = termCodes.map((tc, idx) => ({
+                    label: displayTerm(tc),
+                    data: targetClasses.map(cls => {
+                        const pool = studentsData.filter(s => s.grade === cls && s.term === tc);
+                        return chosenSub ? computeSubjectAverageForPool(pool, chosenSub) : 0;
+                    }),
+                    backgroundColor: palette[idx],
+                    borderRadius: 6,
+                    maxBarThickness: 32
+                }));
+                subtitleText = chosenSub ? `${chosenSub} — ${targetClasses.join(', ')} (${t('term1')}, ${t('term2')}, ${t('term3')})` : '';
+            } else {
+                // Single Term & Single Class (Original mode)
+                const data = grade ? studentsData.filter(s => s.term === term && s.grade === grade) : [];
+                labels = grade ? getCombinedSubjectsForGrade(grade, data) : [];
+                datasets = [{
+                    label: t('chartAvgLabel'),
+                    data: labels.map(sub => computeSubjectAverageForPool(data, sub)),
+                    backgroundColor: palette[0],
+                    borderRadius: 8,
+                    maxBarThickness: 44
+                }];
+                showLegend = false;
+                subtitleText = grade ? `${grade} | ${displayTerm(term)}` : '';
+            }
+
+            if (subtitleEl) subtitleEl.textContent = subtitleText;
 
             if (myChart) myChart.destroy();
             const isDark = currentTheme === 'dark';
@@ -4816,29 +5122,24 @@
 
             myChart = new Chart(canvas.getContext('2d'), {
                 type: 'bar',
-                data: {
-                    labels: subs,
-                    datasets: [{
-                        label: t('chartAvgLabel'),
-                        data: avgs,
-                        backgroundColor: 'rgba(37, 99, 235, 0.82)',
-                        borderRadius: 8,
-                        maxBarThickness: 44
-                    }]
-                },
+                data: { labels, datasets },
                 options: {
                     responsive: true,
                     maintainAspectRatio: false,
                     plugins: {
-                        legend: { display: false },
+                        legend: {
+                            display: showLegend,
+                            position: 'top',
+                            labels: { color: textColor, font: { weight: '600', size: 11 }, usePointStyle: true, boxWidth: 10 }
+                        },
                         tooltip: {
                             callbacks: {
-                                label: (ctx) => `${t('chartAvgLabel')}: ${ctx.parsed.y}`
+                                label: (ctx) => `${ctx.dataset.label}: ${ctx.parsed.y}`
                             }
                         }
                     },
                     scales: {
-                        x: { ticks: { color: textColor }, grid: { display: false } },
+                        x: { ticks: { color: textColor, font: { size: 11 } }, grid: { display: false } },
                         y: {
                             beginAtZero: true,
                             max: 100,
@@ -4849,6 +5150,245 @@
                     }
                 }
             });
+        }
+
+        // ============================================================
+        // PARALLEL GRADES COMBINED MARKS & RANK REPORT ENGINE (6A + 6B)
+        // ============================================================
+        function populateParallelGroupControls(preserveChecked = false) {
+            const grpSel = document.getElementById('parallelGroupSelect');
+            const cbWrap = document.getElementById('parallelClassCheckboxes');
+            if (!grpSel || !cbWrap) return;
+
+            const prevChecked = preserveChecked
+                ? Array.from(document.querySelectorAll('.parallel-cls-cb:checked')).map(cb => cb.value)
+                : [];
+            const prevGrp = grpSel.value;
+
+            const groups = getParallelGradeGroups();
+            const multiKeys = Object.keys(groups).filter(k => groups[k].length >= 2);
+            const allKeys = Object.keys(groups);
+            const sortedKeys = [...multiKeys, ...allKeys.filter(k => !multiKeys.includes(k))];
+
+            let optsHtml = '';
+            sortedKeys.forEach(k => {
+                const clsList = groups[k];
+                const label = /^\d+$/.test(k)
+                    ? `${k} ${t('parallelGradeSuffix')} (${clsList.join(', ')})`
+                    : `${clsList.join(', ')}`;
+                optsHtml += `<option value="GRP__${escapeHtml(k)}">${escapeHtml(label)}</option>`;
+            });
+            optsHtml += `<option value="CUSTOM">${escapeHtml(t('parallelCustomOpt'))}</option>`;
+            grpSel.innerHTML = optsHtml;
+
+            if (prevGrp && Array.from(grpSel.options).some(o => o.value === prevGrp)) {
+                grpSel.value = prevGrp;
+            } else if (multiKeys.length > 0) {
+                grpSel.value = `GRP__${multiKeys[0]}`;
+            } else if (sortedKeys.length > 0) {
+                grpSel.value = `GRP__${sortedKeys[0]}`;
+            } else {
+                grpSel.value = 'CUSTOM';
+            }
+
+            // Determine which classes should be checked
+            let checkedSet = new Set();
+            if (preserveChecked && prevChecked.length > 0) {
+                prevChecked.filter(c => grades.includes(c)).forEach(c => checkedSet.add(c));
+            } else if (grpSel.value.startsWith('GRP__')) {
+                const k = grpSel.value.replace('GRP__', '');
+                (groups[k] || []).forEach(c => checkedSet.add(c));
+            } else {
+                grades.forEach(c => checkedSet.add(c));
+            }
+
+            if (grades.length === 0) {
+                cbWrap.innerHTML = `<span class="text-xs text-slate-400">${escapeHtml(t('noGradesOpt'))}</span>`;
+            } else {
+                cbWrap.innerHTML = grades.map(g => {
+                    const isCk = checkedSet.has(g);
+                    return `<label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-bold cursor-pointer transition ${
+                        isCk
+                            ? 'bg-indigo-600 text-white border-indigo-600'
+                            : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700'
+                    }">
+                        <input type="checkbox" value="${escapeHtml(g)}" ${isCk ? 'checked' : ''} class="parallel-cls-cb sr-only">
+                        <span>${escapeHtml(g)}</span>
+                    </label>`;
+                }).join('');
+
+                cbWrap.querySelectorAll('.parallel-cls-cb').forEach(cb => {
+                    cb.addEventListener('change', () => {
+                        const lbl = cb.closest('label');
+                        if (lbl) {
+                            lbl.className = `inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-bold cursor-pointer transition ${
+                                cb.checked
+                                    ? 'bg-indigo-600 text-white border-indigo-600'
+                                    : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700'
+                            }`;
+                        }
+                        grpSel.value = 'CUSTOM';
+                        updateParallelCombinedTable();
+                    });
+                });
+            }
+        }
+
+        function updateParallelCombinedTable() {
+            const term = document.getElementById('parallelTermSelect')?.value || 'T1';
+            const selectedClasses = Array.from(document.querySelectorAll('.parallel-cls-cb:checked')).map(cb => cb.value);
+            const genderMode = document.getElementById('parallelGenderGroup')?.value || 'combined';
+            const showGenderCol = Boolean(document.getElementById('parallelShowGenderCol')?.checked);
+            const subFilterSel = document.getElementById('parallelFilterSubject');
+
+            const headRow = document.getElementById('parallelTableHeadRow');
+            const tbody = document.getElementById('parallelTableBody');
+            const sumHead = document.getElementById('parallelSubSumHeadRow');
+            const sumBody = document.getElementById('parallelSubSumBody');
+            const visMeta = document.getElementById('parallelVisibleMeta');
+            const printSub = document.getElementById('printParallelSubHeader');
+            const statsEl = document.getElementById('parallelSummaryStats');
+
+            if (!headRow || !tbody) return;
+
+            const classesLabel = selectedClasses.length ? selectedClasses.join(', ') : '-';
+            const metaText = `${t('labelTerm')}: ${displayTerm(term)}  |  ${t('parallelSelectClassesLabel')} ${classesLabel}`;
+            if (visMeta) visMeta.textContent = metaText;
+            if (printSub) printSub.textContent = metaText;
+
+            if (selectedClasses.length === 0) {
+                if (statsEl) statsEl.textContent = '';
+                headRow.innerHTML = `<th class="p-3">${escapeHtml(t('colSerial'))}</th><th class="p-3">${escapeHtml(t('colAdmNo'))}</th><th class="p-3 text-left">${escapeHtml(t('colName'))}</th><th class="p-3">${escapeHtml(t('parallelColClass'))}</th><th class="p-3">${escapeHtml(t('colTotal'))}</th><th class="p-3">${escapeHtml(t('colAverage'))}</th><th class="p-3">${escapeHtml(t('parallelColOverallRank'))}</th>`;
+                tbody.innerHTML = `<tr><td colspan="7" class="p-6 text-slate-500">${escapeHtml(t('parallelSelectHint'))}</td></tr>`;
+                if (sumHead && sumBody) {
+                    sumHead.innerHTML = '';
+                    sumBody.innerHTML = '';
+                }
+                return;
+            }
+
+            // Combine ALL students from all selected parallel classes & rank them together
+            const combined = studentsData
+                .filter(s => s.term === term && selectedClasses.includes(s.grade))
+                .map(s => ({ ...s }));
+            combined.sort((a, b) => b.total - a.total);
+            let rank = 1, prevTotal = null;
+            combined.forEach((s, i) => {
+                if (prevTotal !== null && s.total < prevTotal) rank = i + 1;
+                prevTotal = s.total;
+                s._rank = rank;
+            });
+
+            // Collect union of subjects across all selected parallel classes
+            const subSet = new Set();
+            selectedClasses.forEach(cls => {
+                getCombinedSubjectsForGrade(cls, combined.filter(s => s.grade === cls)).forEach(sb => subSet.add(sb));
+            });
+            const subs = Array.from(subSet);
+
+            if (subFilterSel) {
+                const prevSub = subFilterSel.value || 'all';
+                subFilterSel.innerHTML = `<option value="all">${escapeHtml(t('allSubjects'))}</option>` +
+                    subs.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
+                subFilterSel.value = (prevSub === 'all' || subs.includes(prevSub)) ? prevSub : 'all';
+            }
+            const hlSub = subFilterSel ? subFilterSel.value : 'all';
+
+            const maleCnt = combined.filter(s => getStudentGender(s.id) === 'M').length;
+            const femaleCnt = combined.filter(s => getStudentGender(s.id) === 'F').length;
+            const overallAvg = combined.length
+                ? (combined.reduce((acc, st) => acc + (parseFloat(st.average) || 0), 0) / combined.length).toFixed(2)
+                : '0.00';
+            if (statsEl) {
+                statsEl.textContent = `${t('kpiStudents')}: ${combined.length} (👦 ${maleCnt} | 👧 ${femaleCnt}) | ${t('colAverage')}: ${overallAvg}%`;
+            }
+
+            // Render Combined Parallel Marks & Overall Rank Table
+            headRow.innerHTML = `
+                <th class="p-2.5">${escapeHtml(t('colSerial'))}</th>
+                <th class="p-2.5">${escapeHtml(t('colAdmNo'))}</th>
+                <th class="p-2.5 text-left name-col-th">${escapeHtml(t('colName'))}</th>
+                <th class="p-2.5 v-th"><span class="v-th-inner">${escapeHtml(t('parallelColClass'))}</span></th>
+                ${showGenderCol ? `<th class="p-2.5 v-th"><span class="v-th-inner">${escapeHtml(t('gender'))}</span></th>` : ''}
+                ${subs.map(s => `<th class="p-2.5 v-th ${hlSub !== 'all' && s === hlSub ? 'subject-highlight-th' : ''}"><span class="v-th-inner">${escapeHtml(s)}</span></th>`).join('')}
+                <th class="p-2.5 v-th"><span class="v-th-inner">${escapeHtml(t('colTotal'))}</span></th>
+                <th class="p-2.5 v-th"><span class="v-th-inner">${escapeHtml(t('colAverage'))}</span></th>
+                <th class="p-2.5 v-th"><span class="v-th-inner">${escapeHtml(t('parallelColOverallRank'))}</span></th>
+            `;
+
+            const colSpan = subs.length + (showGenderCol ? 8 : 7);
+            tbody.innerHTML = renderGenderAwareRows(combined, genderMode, colSpan, (s, i) => {
+                const reqCount = getSubjectsForGrade(s.grade).length;
+                const rText = (reqCount > 0 && Object.keys(s.marks || {}).length < reqCount) ? t('pendingRank') : s._rank;
+                const gCode = getStudentGender(s.id);
+                return `<tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50">
+                    <td class="p-2.5 text-slate-500 font-semibold">${i + 1}</td>
+                    <td class="p-2.5 font-semibold text-blue-600 dark:text-sky-400">${escapeHtml(s.id)}</td>
+                    <td class="p-2.5 text-left font-semibold name-col-td">${escapeHtml(s.name)}</td>
+                    <td class="p-2.5 v-td font-bold text-indigo-700 dark:text-indigo-300">${escapeHtml(s.grade)}</td>
+                    ${showGenderCol ? `<td class="p-2.5 v-td text-xs font-semibold">${escapeHtml(displayGender(gCode))}</td>` : ''}
+                    ${subs.map(sub => {
+                        const hl = (hlSub !== 'all' && sub === hlSub) ? 'subject-highlight-td' : '';
+                        return `<td class="p-2.5 v-td ${hl}">${s.marks[sub] !== undefined ? escapeHtml(s.marks[sub]) : '-'}</td>`;
+                    }).join('')}
+                    <td class="p-2.5 v-td font-bold">${s.total}</td>
+                    <td class="p-2.5 v-td font-bold text-blue-600 dark:text-sky-400">${Number(s.average).toFixed(2)}</td>
+                    <td class="p-2.5 v-td font-extrabold text-amber-600 dark:text-amber-400 bg-amber-50/60 dark:bg-amber-950/20">${escapeHtml(rText)}</td>
+                </tr>`;
+            });
+
+            // Render Combined Parallel Subject-wise 40%+ & Average Summary Table
+            if (sumHead && sumBody) {
+                const poolForSum = genderMode === 'M'
+                    ? combined.filter(s => getStudentGender(s.id) === 'M')
+                    : (genderMode === 'F' ? combined.filter(s => getStudentGender(s.id) === 'F') : combined);
+
+                sumHead.innerHTML = `
+                    <th class="p-2 text-left">${escapeHtml(t('colSubject'))}</th>
+                    <th class="p-2">${escapeHtml(t('colSat'))}</th>
+                    <th class="p-2">${escapeHtml(t('colAbsent'))}</th>
+                    <th class="p-2">A</th><th class="p-2">B</th><th class="p-2">C</th><th class="p-2">S</th><th class="p-2">W</th>
+                    <th class="p-2">${escapeHtml(t('colOver40'))}</th>
+                    <th class="p-2">${escapeHtml(t('colPassPctSat'))}</th>
+                    <th class="p-2">${escapeHtml(t('colSubAvg'))}</th>
+                `;
+
+                if (subs.length === 0 || poolForSum.length === 0) {
+                    sumBody.innerHTML = `<tr><td colspan="11" class="p-4 text-slate-500">${escapeHtml(t('noDataFound'))}</td></tr>`;
+                } else {
+                    sumBody.innerHTML = subs.map(sub => {
+                        let sat = 0, ab = 0, pass40 = 0, sumM = 0;
+                        const gc = { A: 0, B: 0, C: 0, S: 0, W: 0 };
+                        poolForSum.forEach(st => {
+                            const rawM = st.marks ? st.marks[sub] : undefined;
+                            if (rawM === undefined || rawM === '') return;
+                            if (String(rawM).toUpperCase() === 'AB') { ab++; return; }
+                            const n = parseFloat(rawM);
+                            if (isNaN(n)) return;
+                            sat++; sumM += n;
+                            const gb = getGradeBadge(n);
+                            if (gc[gb] !== undefined) gc[gb]++;
+                            if (isPassingMark40(n)) pass40++;
+                        });
+                        const pct = sat > 0 ? ((pass40 / sat) * 100).toFixed(1) : '0.0';
+                        const avg = sat > 0 ? (sumM / sat).toFixed(2) : '0.00';
+                        const isHl = hlSub !== 'all' && sub === hlSub;
+                        return `<tr class="${isHl ? 'subject-highlight-td' : ''}">
+                            <td class="p-2 text-left font-bold">${escapeHtml(sub)}</td>
+                            <td class="p-2 font-bold text-blue-700 dark:text-sky-400">${sat}</td>
+                            <td class="p-2 text-slate-500">${ab}</td>
+                            <td class="p-2 font-bold text-emerald-600">${gc.A}</td>
+                            <td class="p-2 font-bold text-blue-600">${gc.B}</td>
+                            <td class="p-2 font-bold text-amber-600">${gc.C}</td>
+                            <td class="p-2 font-bold text-orange-600">${gc.S}</td>
+                            <td class="p-2 font-bold text-rose-600">${gc.W}</td>
+                            <td class="p-2 font-extrabold text-emerald-700 dark:text-emerald-300">${pass40}</td>
+                            <td class="p-2 font-extrabold text-indigo-700 dark:text-indigo-300">${pct}%</td>
+                            <td class="p-2 font-bold">${avg}</td>
+                        </tr>`;
+                    }).join('');
+                }
+            }
         }
 
         // ============================================================
@@ -6564,6 +7104,50 @@
                 });
                 e.currentTarget.textContent = anyCollapsed ? t('collapseAllReportsBtn') : t('expandAllReportsBtn');
             });
+            // Enhanced Comparison Chart Events
+            document.getElementById('chartCompareMode')?.addEventListener('change', updateChart);
+            document.getElementById('chartSubjectSelect')?.addEventListener('change', updateChart);
+            document.getElementById('btnDownloadChartPng')?.addEventListener('click', () => {
+                const canvas = document.getElementById('marksChart');
+                if (!canvas) return;
+                const link = document.createElement('a');
+                link.download = `Marks_Comparison_Graph_${Date.now()}.png`;
+                link.href = canvas.toDataURL('image/png', 1.0);
+                link.click();
+            });
+
+            // Parallel Grades Combined Report Events
+            document.getElementById('parallelTermSelect')?.addEventListener('change', updateParallelCombinedTable);
+            document.getElementById('parallelFilterSubject')?.addEventListener('change', updateParallelCombinedTable);
+            document.getElementById('parallelGenderGroup')?.addEventListener('change', updateParallelCombinedTable);
+            document.getElementById('parallelShowGenderCol')?.addEventListener('change', updateParallelCombinedTable);
+            document.getElementById('parallelGroupSelect')?.addEventListener('change', (e) => {
+                const val = e.target.value;
+                if (val.startsWith('GRP__')) {
+                    const base = val.replace('GRP__', '');
+                    const groups = getParallelGradeGroups();
+                    const set = new Set(groups[base] || []);
+                    document.querySelectorAll('.parallel-cls-cb').forEach(cb => {
+                        cb.checked = set.has(cb.value);
+                        const lbl = cb.closest('label');
+                        if (lbl) {
+                            lbl.className = `inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-bold cursor-pointer transition ${
+                                cb.checked
+                                    ? 'bg-indigo-600 text-white border-indigo-600'
+                                    : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700'
+                            }`;
+                        }
+                    });
+                }
+                updateParallelCombinedTable();
+            });
+            document.getElementById('btnPrintParallelReport')?.addEventListener('click', () => printSection('analysis-parallel'));
+            document.getElementById('btnPdfParallelReport')?.addEventListener('click', () => {
+                const tm = document.getElementById('parallelTermSelect')?.value || 'T1';
+                const grp = (document.getElementById('parallelGroupSelect')?.value || 'Parallel').replace('GRP__', 'Grade_');
+                exportCardToPDF('parallelCombinedCard', `Parallel_Combined_Marks_${grp}_${tm}.pdf`);
+            });
+
             document.getElementById('btnPrintFullAnalysis')?.addEventListener('click', () => printSection('analysis-full'));
             document.getElementById('btnPdfFullAnalysis')?.addEventListener('click', () => {
                 const g = document.getElementById('analysisGradeSelect').value || 'All';
