@@ -245,6 +245,7 @@
             body[data-print-target="analysis-master"] #tab-analysis,
             body[data-print-target="analysis-full"] #tab-analysis,
             body[data-print-target="analysis-parallel"] #tab-analysis,
+            body[data-print-target="analysis-range"] #tab-analysis,
             body[data-print-target="admin-search"] #tab-marks,
             body[data-print-target="students-list"] #tab-students,
             body[data-print-target="teachers-list"] #tab-teachers,
@@ -268,6 +269,7 @@
             body[data-print-target="analysis-master"] #analysisFullReportContainer > *:not(#analysisMasterCard),
             body[data-print-target="analysis-full"] #tab-analysis > *:not(#analysisFullReportContainer),
             body[data-print-target="analysis-parallel"] #tab-analysis > *:not(#parallelCombinedCard),
+            body[data-print-target="analysis-range"] #tab-analysis > *:not(#markRangeReportCard),
             body[data-print-target="students-list"] #tab-students > *:not(#studentsListCard),
             body[data-print-target="teachers-list"] #tab-teachers > *:not(#teachersListCard) {
                 display: none !important;
@@ -885,16 +887,23 @@
                             <option value="terms">වාර අනුව සංසන්දනය (1, 2, 3)</option>
                             <option value="classes">සමාන්තර පන්ති සංසන්දනය (6A vs 6B)</option>
                             <option value="subject_terms">තනි විෂය — පන්ති සහ වාර</option>
+                            <option value="student_terms">තනි ශිෂ්‍යයා — වාර 3 විෂය විචලනය</option>
                             <option value="single">තනි වාරය / පන්තිය</option>
                         </select>
                         <select id="chartTermSelect" class="term-select px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs sm:text-sm outline-none"></select>
                         <select id="chartGradeSelect" class="grade-select px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs sm:text-sm outline-none"></select>
+                        <select id="chartStudentSelect" class="hidden px-3 py-2 rounded-xl bg-emerald-50 dark:bg-slate-800 border border-emerald-300 dark:border-slate-700 text-emerald-900 dark:text-emerald-300 font-semibold text-xs sm:text-sm outline-none max-w-[230px]"></select>
                         <select id="chartSubjectSelect" class="hidden px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs sm:text-sm outline-none"></select>
+                        <select id="chartStyleSelect" class="px-2.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs font-semibold outline-none">
+                            <option value="bar">📊 Bar</option>
+                            <option value="line">📈 Line</option>
+                        </select>
                         <button type="button" id="btnDownloadChartPng" class="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition flex items-center gap-1" title="Download Graph Image">
                             <span>📥</span><span data-i18n="downloadGraphBtn">PNG</span>
                         </button>
                     </div>
                 </div>
+                <div id="chartStudentTermSummary" class="hidden mb-3 p-2.5 rounded-xl bg-emerald-50/80 dark:bg-slate-800/70 border border-emerald-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-slate-800 dark:text-slate-200"></div>
                 <div class="relative w-full h-80 sm:h-96">
                     <canvas id="marksChart"></canvas>
                 </div>
@@ -1194,6 +1203,85 @@
                             <tbody id="parallelSubSumBody" class="divide-y divide-slate-200 dark:divide-slate-800"></tbody>
                         </table>
                     </div>
+                </div>
+
+                <div class="print-footer hidden pt-6 text-xs">
+                    <div class="grid grid-cols-3 gap-8 text-center pt-4">
+                        <div><div class="border-t border-dotted border-black pt-1 font-semibold" data-i18n="sigPreparedBy">සකස් කළේ (Prepared By)</div></div>
+                        <div><div class="border-t border-dotted border-black pt-1 font-semibold" data-i18n="sigClassTeacher">පන්තිභාර ගුරු (Class Teacher)</div></div>
+                        <div><div class="border-t border-dotted border-black pt-1 font-semibold" data-i18n="sigPrincipal">විදුහල්පති (Principal)</div></div>
+                    </div>
+                    <div class="text-center text-[10px] text-slate-600 mt-3">School Marks Analyzer | SmartSoft Education Cloud</div>
+                </div>
+            </div>
+
+            <!-- Dedicated Mark Range Filter & Print/PDF Report Card (20-34, 35-49, 50-64, 65-74, 75-100) -->
+            <div id="markRangeReportCard" class="card-printable bg-white dark:bg-slate-900 border-2 border-amber-200 dark:border-amber-900/60 rounded-2xl p-5 shadow-sm space-y-4">
+                <div class="print-header hidden text-center border-b-2 border-slate-900 pb-2.5 mb-3">
+                    <img class="dynamic-school-logo print-school-logo hidden" alt="School Logo">
+                    <h2 class="dynamic-school-name text-lg font-extrabold uppercase tracking-wide"></h2>
+                    <h4 class="text-sm font-bold mt-0.5" data-i18n="markRangeReportTitle">ලකුණු පරාස අනුව ශිෂ්‍ය ප්‍රතිඵල වාර්තාව</h4>
+                    <div class="flex justify-between items-center text-[11px] font-semibold mt-1.5 px-1">
+                        <span id="printMarkRangeSubHeader"></span>
+                        <span class="print-date-stamp"></span>
+                    </div>
+                </div>
+
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-200 dark:border-slate-800 no-print">
+                    <div>
+                        <h3 class="text-base sm:text-lg font-extrabold text-amber-700 dark:text-amber-300 flex items-center gap-2">
+                            <span>🎯</span>
+                            <span data-i18n="markRangeReportTitle">ලකුණු පරාස අනුව ශිෂ්‍ය ප්‍රතිඵල වාර්තාව</span>
+                        </h3>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5" data-i18n="markRangeReportDesc">20-34, 35-49, 50-64, 65-74, 75-100 ආදී ලකුණු පරාස අනුව සිසුන් වෙන්කර Filter, මුද්‍රණය සහ PDF ලබාගන්න.</p>
+                    </div>
+                    <div class="flex flex-wrap gap-2 shrink-0">
+                        <button type="button" id="btnPrintMarkRange" class="btn-report-action bg-emerald-600 hover:bg-emerald-700 text-white"><span>🖨️</span><span data-i18n="printBtn">මුද්‍රණය</span></button>
+                        <button type="button" id="btnPdfMarkRange" class="btn-report-action bg-rose-600 hover:bg-rose-700 text-white"><span>📄</span><span data-i18n="pdfBtn">PDF බාගන්න</span></button>
+                    </div>
+                </div>
+
+                <!-- Filters Row -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 no-print">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1" data-i18n="selectTerm">වාරය</label>
+                        <select id="rangeTermSelect" class="term-select w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm outline-none focus:ring-2 focus:ring-amber-500"></select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1" data-i18n="selectGrade">ශ්‍රේණිය</label>
+                        <select id="rangeGradeSelect" class="grade-filter-select w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm outline-none focus:ring-2 focus:ring-amber-500"></select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1" data-i18n="selectSubject">විෂය</label>
+                        <select id="rangeSubjectSelect" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm outline-none focus:ring-2 focus:ring-amber-500"></select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1" data-i18n="markRangeSelectLabel">ලකුණු පරාසය</label>
+                        <select id="rangeBandSelect" class="mark-range-select w-full px-3 py-2 rounded-xl bg-amber-50 dark:bg-slate-800 border border-amber-300 dark:border-slate-700 text-amber-900 dark:text-amber-300 font-bold text-sm outline-none focus:ring-2 focus:ring-amber-500"></select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1" data-i18n="genderFilterLabel">ගැහැණු / පිරිමි Filter</label>
+                        <select id="rangeGenderGroup" class="gender-group-select w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm outline-none"></select>
+                    </div>
+                </div>
+
+                <!-- Interactive Mark Range Quick-Filter Pills (Live Counts) -->
+                <div id="markRangeQuickPills" class="flex flex-wrap gap-2 no-print"></div>
+
+                <!-- Visible Metadata Banner -->
+                <div class="p-3 rounded-xl bg-amber-50/80 dark:bg-slate-800/70 border border-amber-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm no-print">
+                    <div class="font-bold text-slate-800 dark:text-amber-300">
+                        🏫 <span class="dynamic-school-name"></span> &nbsp;|&nbsp; <span id="rangeVisibleMeta"></span>
+                    </div>
+                    <div id="rangeSummaryBadge" class="font-extrabold text-amber-800 dark:text-amber-300"></div>
+                </div>
+
+                <!-- Filtered Mark Range Table -->
+                <div class="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
+                    <table class="w-full text-xs sm:text-sm text-center border-collapse">
+                        <thead class="bg-slate-100 dark:bg-slate-800/80 text-slate-700 dark:text-sky-300"><tr id="rangeTableHeadRow"></tr></thead>
+                        <tbody id="rangeTableBody" class="divide-y divide-slate-200 dark:divide-slate-800"></tbody>
+                    </table>
                 </div>
 
                 <div class="print-footer hidden pt-6 text-xs">
@@ -1953,6 +2041,8 @@
                 levelB: "65 - 74 (B)",
                 levelC: "50 - 64 (C)",
                 levelS: "35 - 49 (S)",
+                level20_34: "20 - 34 (W)",
+                level0_19: "0 - 19 (W)",
                 levelW: "0 - 34 / AB (W)",
                 searchMarksTitle: "ශිෂ්‍ය ප්‍රතිඵල සෙවීම",
                 searchIdPlaceholder: "ඇතුළත්වීමේ අංකය ඇතුළත් කරන්න",
@@ -2206,7 +2296,11 @@
                 chartModeTerms: "වාර අනුව සංසන්දනය (1, 2, 3)",
                 chartModeClasses: "සමාන්තර පන්ති සංසන්දනය (උදා: 6A vs 6B)",
                 chartModeSubjectTerms: "තනි විෂය — පන්ති සහ වාර සංසන්දනය",
+                chartModeStudentTerms: "තනි ශිෂ්‍යයා — වාර 3 විෂය විචලනය",
                 chartModeSingle: "තනි වාරය / පන්තිය",
+                chartStyleBar: "📊 තීරු (Bar)",
+                chartStyleLine: "📈 රේඛීය (Line)",
+                chartMarksYLabel: "ලකුණු",
                 downloadGraphBtn: "PNG",
                 parallelReportTitle: "සමාන්තර ශ්‍රේණි ඒකාබද්ධ ලකුණු සහ ස්ථාන විස්තරය",
                 parallelReportDesc: "සමාන්තර පන්ති (උදා: 6A, 6B, 6C) සියලුම සිසුන් එකට එක් කර සමස්ත ශ්‍රේණි ස්ථානය සහ විෂය විශ්ලේෂණය සකසයි.",
@@ -2218,6 +2312,11 @@
                 parallelColOverallRank: "ශ්‍රේණි ස්ථානය",
                 parallelSubjectSummaryTitle: "සමාන්තර ශ්‍රේණි සමස්ත විෂය සාරාංශය (40%+ සහ සාමාන්‍යය)",
                 parallelSelectHint: "කරුණාකර එකතු කිරීමට සමාන්තර පන්ති තෝරන්න.",
+                markRangeReportTitle: "ලකුණු පරාස අනුව ශිෂ්‍ය ප්‍රතිඵල වාර්තාව",
+                markRangeReportDesc: "20-34, 35-49, 50-64, 65-74, 75-100 ආදී ලකුණු පරාස අනුව සිසුන් වෙන්කර Filter, මුද්‍රණය සහ PDF ලබාගන්න.",
+                markRangeSelectLabel: "ලකුණු පරාසය",
+                rangeOverallAvgOpt: "සමස්ත සාමාන්‍යය (Average)",
+                rangeTargetMarkCol: "ලකුණු / සාමාන්‍යය",
             }),
             en: Object.freeze({
                 appTitle: "School Marks Analyzer",
@@ -2274,6 +2373,8 @@
                 levelB: "65 - 74 (B)",
                 levelC: "50 - 64 (C)",
                 levelS: "35 - 49 (S)",
+                level20_34: "20 - 34 (W)",
+                level0_19: "0 - 19 (W)",
                 levelW: "0 - 34 / AB (W)",
                 searchMarksTitle: "Search Student Marks",
                 searchIdPlaceholder: "Enter Admission No",
@@ -2521,7 +2622,11 @@
                 chartModeTerms: "Compare Terms (Term 1, 2, 3)",
                 chartModeClasses: "Compare Parallel Classes (e.g. 6A vs 6B)",
                 chartModeSubjectTerms: "Single Subject — Classes & Terms",
+                chartModeStudentTerms: "Individual Student — 3 Terms Variation",
                 chartModeSingle: "Single Term / Class",
+                chartStyleBar: "📊 Bar Chart",
+                chartStyleLine: "📈 Line Chart",
+                chartMarksYLabel: "Marks",
                 downloadGraphBtn: "PNG",
                 parallelReportTitle: "Parallel Grades Combined Marks & Rank Report",
                 parallelReportDesc: "Combines all students from parallel classes (e.g. 6A, 6B, 6C) together to calculate overall grade rank and combined subject analysis.",
@@ -2533,6 +2638,11 @@
                 parallelColOverallRank: "Grade Rank",
                 parallelSubjectSummaryTitle: "Parallel Grade Combined Subject Summary (40%+ & Average)",
                 parallelSelectHint: "Please select parallel classes to combine.",
+                markRangeReportTitle: "Mark Range Filtered Results Report",
+                markRangeReportDesc: "Filter students by mark ranges (20-34, 35-49, 50-64, 65-74, 75-100) with instant Print & PDF export.",
+                markRangeSelectLabel: "Mark Range",
+                rangeOverallAvgOpt: "Overall Average",
+                rangeTargetMarkCol: "Mark / Average",
             }),
             ta: Object.freeze({
                 appTitle: "பாடசாலை புள்ளிகள் பகுப்பாய்வு",
@@ -2589,6 +2699,8 @@
                 levelB: "65 - 74 (B)",
                 levelC: "50 - 64 (C)",
                 levelS: "35 - 49 (S)",
+                level20_34: "20 - 34 (W)",
+                level0_19: "0 - 19 (W)",
                 levelW: "0 - 34 / AB (W)",
                 searchMarksTitle: "மாணவர் பெறுபேறு தேடல்",
                 searchIdPlaceholder: "அனுமதி இலக்கத்தை உள்ளிடவும்",
@@ -2836,7 +2948,11 @@
                 chartModeTerms: "தவணை ஒப்பீடு (தவணை 1, 2, 3)",
                 chartModeClasses: "இணை வகுப்பு ஒப்பீடு (உதா: 6A vs 6B)",
                 chartModeSubjectTerms: "ஒற்றைப் பாடம் — வகுப்புகள் & தவணைகள்",
+                chartModeStudentTerms: "தனி மாணவர் — 3 தவணை பாட மாறுபாடு",
                 chartModeSingle: "ஒற்றைத் தவணை / வகுப்பு",
+                chartStyleBar: "📊 பட்டை (Bar)",
+                chartStyleLine: "📈 கோடு (Line)",
+                chartMarksYLabel: "புள்ளிகள்",
                 downloadGraphBtn: "PNG",
                 parallelReportTitle: "இணை தரங்கள் ஒருங்கிணைந்த புள்ளி & நிலை அறிக்கை",
                 parallelReportDesc: "இணை வகுப்புகளின் (உதா: 6A, 6B, 6C) அனைத்து மாணவர்களையும் ஒன்றாக இணைத்து மொத்த தர நிலை மற்றும் பாடப் பகுப்பாய்வை உருவாக்குகிறது.",
@@ -2848,6 +2964,11 @@
                 parallelColOverallRank: "தர நிலை",
                 parallelSubjectSummaryTitle: "இணை தர மொத்த பாட சுருக்கம் (40%+ & சராசரி)",
                 parallelSelectHint: "இணைக்க வேண்டிய வகுப்புகளைத் தேர்ந்தெடுக்கவும்.",
+                markRangeReportTitle: "புள்ளி வீச்சு வாரியான மாணவர் பெறுபேறு அறிக்கை",
+                markRangeReportDesc: "20-34, 35-49, 50-64, 65-74, 75-100 புள்ளி வீச்சுகளின்படி மாணவர்களை வடிகட்டி அச்சிடுதல் மற்றும் PDF பெறுதல்.",
+                markRangeSelectLabel: "புள்ளி வீச்சு",
+                rangeOverallAvgOpt: "மொத்த சராசரி (Average)",
+                rangeTargetMarkCol: "புள்ளி / சராசரி",
             })
         });
 
@@ -3236,20 +3357,25 @@
                 fsSel.value = prev;
             }
 
-            // 4. Filter Condition select
-            const cSel = document.getElementById('filterCondition');
-            if (cSel) {
-                const prev = cSel.value || 'all';
-                cSel.innerHTML = `
-                    <option value="all">${escapeHtml(t('allLevels'))}</option>
-                    <option value="75_100">${escapeHtml(t('levelA'))}</option>
-                    <option value="65_74">${escapeHtml(t('levelB'))}</option>
-                    <option value="50_64">${escapeHtml(t('levelC'))}</option>
-                    <option value="35_49">${escapeHtml(t('levelS'))}</option>
-                    <option value="0_34">${escapeHtml(t('levelW'))}</option>
-                `;
-                cSel.value = prev;
-            }
+            // 4. Filter Condition & Mark Range selects (includes 20-34, 35-49, 50-64, 65-74, 75-100)
+            const rangeOptsHtml = `
+                <option value="all">${escapeHtml(t('allLevels'))}</option>
+                <option value="75_100">${escapeHtml(t('levelA'))}</option>
+                <option value="65_74">${escapeHtml(t('levelB'))}</option>
+                <option value="50_64">${escapeHtml(t('levelC'))}</option>
+                <option value="35_49">${escapeHtml(t('levelS'))}</option>
+                <option value="20_34">${escapeHtml(t('level20_34'))}</option>
+                <option value="0_19">${escapeHtml(t('level0_19'))}</option>
+                <option value="0_34">${escapeHtml(t('levelW'))}</option>
+            `;
+            ['filterCondition', 'rangeBandSelect'].forEach(selId => {
+                const el = document.getElementById(selId);
+                if (el) {
+                    const prev = el.value || 'all';
+                    el.innerHTML = rangeOptsHtml;
+                    el.value = ['all', '75_100', '65_74', '50_64', '35_49', '20_34', '0_19', '0_34'].includes(prev) ? prev : 'all';
+                }
+            });
 
             // 5. Gender Filter Selects (Default = 'combined' so standard marksheet has no gender labels unless filtered)
             document.querySelectorAll('.gender-group-select').forEach(sel => {
@@ -3263,7 +3389,7 @@
                 sel.value = ['combined', 'M', 'F', 'separate'].includes(prev) ? prev : 'combined';
             });
 
-            // 6. Chart Comparison Mode Select
+            // 6. Chart Comparison Mode & Style Selects
             const cmSel = document.getElementById('chartCompareMode');
             if (cmSel) {
                 const prev = cmSel.value || 'terms';
@@ -3271,9 +3397,19 @@
                     <option value="terms">${escapeHtml(t('chartModeTerms'))}</option>
                     <option value="classes">${escapeHtml(t('chartModeClasses'))}</option>
                     <option value="subject_terms">${escapeHtml(t('chartModeSubjectTerms'))}</option>
+                    <option value="student_terms">${escapeHtml(t('chartModeStudentTerms'))}</option>
                     <option value="single">${escapeHtml(t('chartModeSingle'))}</option>
                 `;
-                cmSel.value = ['terms', 'classes', 'subject_terms', 'single'].includes(prev) ? prev : 'terms';
+                cmSel.value = ['terms', 'classes', 'subject_terms', 'student_terms', 'single'].includes(prev) ? prev : 'terms';
+            }
+            const csSel = document.getElementById('chartStyleSelect');
+            if (csSel) {
+                const prevStyle = csSel.value || 'bar';
+                csSel.innerHTML = `
+                    <option value="bar">${escapeHtml(t('chartStyleBar'))}</option>
+                    <option value="line">${escapeHtml(t('chartStyleLine'))}</option>
+                `;
+                csSel.value = ['bar', 'line'].includes(prevStyle) ? prevStyle : 'bar';
             }
         }
 
@@ -3406,6 +3542,7 @@
             updateTable(true);
             updateAnalysisTables();
             updateParallelCombinedTable();
+            updateMarkRangeReport(true);
             renderStudentsTable();
             renderTeachersTable();
             renderMappingSubjects();
@@ -4283,7 +4420,7 @@
             });
 
             if (tabName === 'marks') setTimeout(updateChart, 80);
-            if (tabName === 'analysis') { updateAnalysisTables(); updateParallelCombinedTable(); }
+            if (tabName === 'analysis') { updateAnalysisTables(); updateParallelCombinedTable(); updateMarkRangeReport(true); }
             if (tabName === 'curriculum') renderMappingSubjects();
         }
 
@@ -4859,17 +4996,15 @@
             const genderMode = document.getElementById('rankGenderGroup')?.value || 'combined';
             const showGenderCol = Boolean(document.getElementById('rankShowGenderCol')?.checked);
 
-            if (fSub !== 'all' && fCond !== 'all') {
+            if (fCond !== 'all') {
                 data = data.filter(s => {
-                    const m = s.marks[fSub];
-                    if (m === undefined) return false;
-                    if (fCond === '75_100') return m !== 'AB' && m >= 75;
-                    if (fCond === '65_74') return m !== 'AB' && m >= 65 && m <= 74;
-                    if (fCond === '50_64') return m !== 'AB' && m >= 50 && m <= 64;
-                    if (fCond === '35_49') return m !== 'AB' && m >= 35 && m <= 49;
-                    if (fCond === '0_34') return m === 'AB' || m <= 34;
-                    return true;
+                    const rawVal = (fSub !== 'all') ? (s.marks ? s.marks[fSub] : undefined) : s.average;
+                    return matchesMarkRange(rawVal, fCond);
                 });
+                const rangeOptText = document.getElementById('filterCondition')?.selectedOptions?.[0]?.textContent || '';
+                const rangeSuffix = rangeOptText ? `  |  ${t('markRangeSelectLabel')}: ${rangeOptText}` : '';
+                document.getElementById('printRankSubHeader').textContent = metaText + rangeSuffix;
+                if (visMeta) visMeta.textContent = metaText + rangeSuffix;
             }
 
             const maleCount = data.filter(s => getStudentGender(s.id) === 'M').length;
@@ -5003,6 +5138,22 @@
             return cnt ? parseFloat((sum / cnt).toFixed(2)) : 0;
         }
 
+        function getStudentsListForChartGrade(grade) {
+            if (!grade) return [];
+            const map = new Map();
+            registeredStudents.filter(s => s.grade === grade).forEach(s => {
+                const id = String(s.admissionNo || '').trim();
+                if (id) map.set(id.toLowerCase(), { id, name: s.nameInitials || s.fullName || id });
+            });
+            studentsData.filter(m => m.grade === grade).forEach(m => {
+                const id = String(m.id || '').trim();
+                if (id && !map.has(id.toLowerCase())) {
+                    map.set(id.toLowerCase(), { id, name: m.name || id });
+                }
+            });
+            return Array.from(map.values()).sort((a, b) => a.name.localeCompare(b.name));
+        }
+
         function updateChart() {
             const canvas = document.getElementById('marksChart');
             if (!canvas) return;
@@ -5010,33 +5161,133 @@
             const modeSel = document.getElementById('chartCompareMode');
             const termSel = document.getElementById('chartTermSelect');
             const gradeSel = document.getElementById('chartGradeSelect');
+            const stuSel = document.getElementById('chartStudentSelect');
             const subSel = document.getElementById('chartSubjectSelect');
+            const styleSel = document.getElementById('chartStyleSelect');
             const subtitleEl = document.getElementById('chartSubtitleInfo');
+            const stuSumEl = document.getElementById('chartStudentTermSummary');
 
             const mode = modeSel?.value || 'terms';
             const term = termSel?.value || 'T1';
             const grade = gradeSel?.value || grades[0] || '';
+            const chartType = (styleSel?.value === 'line') ? 'line' : 'bar';
 
             // Toggle control visibility based on comparison mode
-            if (termSel) termSel.classList.toggle('hidden', mode === 'terms' || mode === 'subject_terms');
+            if (termSel) termSel.classList.toggle('hidden', mode === 'terms' || mode === 'subject_terms' || mode === 'student_terms');
             if (subSel) subSel.classList.toggle('hidden', mode !== 'subject_terms');
+            if (stuSel) stuSel.classList.toggle('hidden', mode !== 'student_terms');
+            if (stuSumEl && mode !== 'student_terms') stuSumEl.classList.add('hidden');
 
             const palette = [
-                'rgba(37, 99, 235, 0.85)',   // Blue
-                'rgba(16, 185, 129, 0.85)',  // Emerald
-                'rgba(245, 158, 11, 0.85)',  // Amber
-                'rgba(139, 92, 246, 0.85)',  // Violet
-                'rgba(239, 68, 68, 0.85)',   // Rose
-                'rgba(6, 182, 212, 0.85)',   // Cyan
-                'rgba(236, 72, 153, 0.85)'   // Pink
+                'rgba(37, 99, 235, 0.88)',   // Blue (Term 1)
+                'rgba(16, 185, 129, 0.88)',  // Emerald (Term 2)
+                'rgba(245, 158, 11, 0.90)',  // Amber (Term 3)
+                'rgba(139, 92, 246, 0.88)',  // Violet
+                'rgba(239, 68, 68, 0.88)',   // Rose
+                'rgba(6, 182, 212, 0.88)',   // Cyan
+                'rgba(236, 72, 153, 0.88)'   // Pink
             ];
+
+            const buildSeriesProps = (color, maxBar = 28) => {
+                if (chartType === 'line') {
+                    return {
+                        borderColor: color,
+                        backgroundColor: color.replace(/0\.\d+\)/, '0.16)'),
+                        pointBackgroundColor: color,
+                        pointBorderColor: '#ffffff',
+                        pointBorderWidth: 1.5,
+                        pointRadius: 5,
+                        pointHoverRadius: 7,
+                        borderWidth: 2.8,
+                        tension: 0.25,
+                        fill: false,
+                        spanGaps: true
+                    };
+                }
+                return {
+                    backgroundColor: color,
+                    borderRadius: 6,
+                    maxBarThickness: maxBar
+                };
+            };
 
             let labels = [];
             let datasets = [];
             let showLegend = true;
             let subtitleText = '';
+            let yAxisTitle = t('chartAvgLabel');
+            let rawStudentMarksByTerm = null;
 
-            if (mode === 'terms') {
+            if (mode === 'student_terms') {
+                // Individual Student — Subject-wise Marks Variation across Term 1, Term 2, Term 3
+                yAxisTitle = t('chartMarksYLabel');
+                const gradeStudents = getStudentsListForChartGrade(grade);
+
+                if (stuSel) {
+                    const prevStu = stuSel.value;
+                    if (gradeStudents.length === 0) {
+                        stuSel.innerHTML = `<option value="">${escapeHtml(t('noStudentsInGrade'))}</option>`;
+                    } else {
+                        stuSel.innerHTML = gradeStudents.map(st =>
+                            `<option value="${escapeHtml(st.id)}">${escapeHtml(st.id)} - ${escapeHtml(st.name)}</option>`
+                        ).join('');
+                        if (prevStu && gradeStudents.some(st => st.id === prevStu)) {
+                            stuSel.value = prevStu;
+                        }
+                    }
+                }
+
+                const chosenId = stuSel?.value || (gradeStudents[0]?.id || '');
+                const chosenStuObj = gradeStudents.find(st => st.id === chosenId);
+                const stuRecs = chosenId
+                    ? studentsData.filter(m => String(m.id || '').trim().toLowerCase() === chosenId.toLowerCase() && m.grade === grade)
+                    : [];
+
+                const allGradeData = grade ? studentsData.filter(s => s.grade === grade) : [];
+                labels = grade ? getCombinedSubjectsForGrade(grade, stuRecs.length ? stuRecs : allGradeData) : [];
+
+                const termCodes = ['T1', 'T2', 'T3'];
+                rawStudentMarksByTerm = {};
+                const termSummaryBadges = [];
+
+                datasets = termCodes.map((tc, idx) => {
+                    const rec = stuRecs.find(r => normalizeTerm(r.term) === tc);
+                    rawStudentMarksByTerm[tc] = rec?.marks || {};
+                    if (rec) {
+                        termSummaryBadges.push(
+                            `<span class="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">${escapeHtml(displayTerm(tc))}: <span class="text-blue-700 dark:text-sky-400">${rec.total}</span> (${Number(rec.average).toFixed(1)}%)</span>`
+                        );
+                    } else {
+                        termSummaryBadges.push(
+                            `<span class="px-2.5 py-1 rounded-lg bg-white/60 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 text-slate-400">${escapeHtml(displayTerm(tc))}: -</span>`
+                        );
+                    }
+                    return {
+                        label: displayTerm(tc),
+                        _termCode: tc,
+                        data: labels.map(sub => {
+                            const val = rec && rec.marks ? rec.marks[sub] : undefined;
+                            if (val === undefined || val === '' || String(val).toUpperCase() === 'AB') return null;
+                            const n = parseFloat(val);
+                            return isNaN(n) ? null : n;
+                        }),
+                        ...buildSeriesProps(palette[idx], 26)
+                    };
+                });
+
+                subtitleText = chosenStuObj
+                    ? `👤 ${chosenStuObj.name} (${chosenStuObj.id}) — ${grade} | ${t('term1')}, ${t('term2')}, ${t('term3')}`
+                    : (grade ? `${grade} — ${t('noStudentsInGrade')}` : '');
+
+                if (stuSumEl) {
+                    if (chosenStuObj) {
+                        stuSumEl.innerHTML = `<span class="text-emerald-800 dark:text-emerald-300">🎓 ${escapeHtml(chosenStuObj.name)} (${escapeHtml(chosenStuObj.id)})</span><div class="flex flex-wrap gap-2">${termSummaryBadges.join('')}</div>`;
+                        stuSumEl.classList.remove('hidden');
+                    } else {
+                        stuSumEl.classList.add('hidden');
+                    }
+                }
+            } else if (mode === 'terms') {
                 // Compare Term 1 vs Term 2 vs Term 3 across all subjects for the selected Class
                 const allTermData = grade ? studentsData.filter(s => s.grade === grade) : [];
                 labels = grade ? getCombinedSubjectsForGrade(grade, allTermData) : [];
@@ -5046,9 +5297,7 @@
                     return {
                         label: displayTerm(tc),
                         data: labels.map(sub => computeSubjectAverageForPool(pool, sub)),
-                        backgroundColor: palette[idx],
-                        borderRadius: 6,
-                        maxBarThickness: 28
+                        ...buildSeriesProps(palette[idx], 28)
                     };
                 });
                 subtitleText = grade ? `${grade} — ${t('term1')} vs ${t('term2')} vs ${t('term3')}` : '';
@@ -5064,9 +5313,7 @@
                     return {
                         label: cls,
                         data: labels.map(sub => computeSubjectAverageForPool(pool, sub)),
-                        backgroundColor: palette[idx % palette.length],
-                        borderRadius: 6,
-                        maxBarThickness: 28
+                        ...buildSeriesProps(palette[idx % palette.length], 28)
                     };
                 });
                 subtitleText = targetClasses.length ? `${targetClasses.join(' vs ')} | ${displayTerm(term)}` : '';
@@ -5093,9 +5340,7 @@
                         const pool = studentsData.filter(s => s.grade === cls && s.term === tc);
                         return chosenSub ? computeSubjectAverageForPool(pool, chosenSub) : 0;
                     }),
-                    backgroundColor: palette[idx],
-                    borderRadius: 6,
-                    maxBarThickness: 32
+                    ...buildSeriesProps(palette[idx], 32)
                 }));
                 subtitleText = chosenSub ? `${chosenSub} — ${targetClasses.join(', ')} (${t('term1')}, ${t('term2')}, ${t('term3')})` : '';
             } else {
@@ -5105,9 +5350,7 @@
                 datasets = [{
                     label: t('chartAvgLabel'),
                     data: labels.map(sub => computeSubjectAverageForPool(data, sub)),
-                    backgroundColor: palette[0],
-                    borderRadius: 8,
-                    maxBarThickness: 44
+                    ...buildSeriesProps(palette[0], 44)
                 }];
                 showLegend = false;
                 subtitleText = grade ? `${grade} | ${displayTerm(term)}` : '';
@@ -5121,11 +5364,12 @@
             const gridColor = isDark ? 'rgba(148,163,184,0.15)' : 'rgba(148,163,184,0.25)';
 
             myChart = new Chart(canvas.getContext('2d'), {
-                type: 'bar',
+                type: chartType,
                 data: { labels, datasets },
                 options: {
                     responsive: true,
                     maintainAspectRatio: false,
+                    interaction: { mode: 'index', intersect: false },
                     plugins: {
                         legend: {
                             display: showLegend,
@@ -5134,7 +5378,17 @@
                         },
                         tooltip: {
                             callbacks: {
-                                label: (ctx) => `${ctx.dataset.label}: ${ctx.parsed.y}`
+                                label: (ctx) => {
+                                    if (mode === 'student_terms' && rawStudentMarksByTerm) {
+                                        const tc = ctx.dataset._termCode;
+                                        const sub = labels[ctx.dataIndex];
+                                        const rawVal = rawStudentMarksByTerm[tc]?.[sub];
+                                        if (rawVal === undefined || rawVal === '') return `${ctx.dataset.label}: -`;
+                                        if (String(rawVal).toUpperCase() === 'AB') return `${ctx.dataset.label}: AB`;
+                                        return `${ctx.dataset.label}: ${rawVal} (${getGradeBadge(rawVal)})`;
+                                    }
+                                    return `${ctx.dataset.label}: ${ctx.parsed.y}`;
+                                }
                             }
                         }
                     },
@@ -5145,7 +5399,7 @@
                             max: 100,
                             ticks: { color: textColor },
                             grid: { color: gridColor },
-                            title: { display: true, text: t('chartAvgLabel'), color: textColor }
+                            title: { display: true, text: yAxisTitle, color: textColor }
                         }
                     }
                 }
@@ -5389,6 +5643,173 @@
                     }).join('');
                 }
             }
+        }
+
+        // ============================================================
+        // MARK RANGE FILTER HELPER & DEDICATED REPORT ENGINE
+        // ============================================================
+        function matchesMarkRange(rawVal, rangeCode) {
+            if (!rangeCode || rangeCode === 'all') return true;
+            if (rawVal === undefined || rawVal === null || rawVal === '') return false;
+            const isAb = String(rawVal).trim().toUpperCase() === 'AB';
+            if (isAb) return rangeCode === '0_34';
+            const n = parseFloat(rawVal);
+            if (isNaN(n)) return false;
+            if (rangeCode === '75_100') return n >= 75 && n <= 100;
+            if (rangeCode === '65_74') return n >= 65 && n < 75;
+            if (rangeCode === '50_64') return n >= 50 && n < 65;
+            if (rangeCode === '35_49') return n >= 35 && n < 50;
+            if (rangeCode === '20_34') return n >= 20 && n < 35;
+            if (rangeCode === '0_19') return n >= 0 && n < 20;
+            if (rangeCode === '0_34') return n >= 0 && n < 35;
+            return true;
+        }
+
+        function getMarkRangeLabel(code) {
+            if (code === '75_100') return t('levelA');
+            if (code === '65_74') return t('levelB');
+            if (code === '50_64') return t('levelC');
+            if (code === '35_49') return t('levelS');
+            if (code === '20_34') return t('level20_34');
+            if (code === '0_19') return t('level0_19');
+            if (code === '0_34') return t('levelW');
+            return t('allLevels');
+        }
+
+        function updateMarkRangeReport(preserveSub = true) {
+            const term = document.getElementById('rangeTermSelect')?.value || 'T1';
+            const gradeVal = document.getElementById('rangeGradeSelect')?.value || 'all';
+            const subSel = document.getElementById('rangeSubjectSelect');
+            const bandSel = document.getElementById('rangeBandSelect');
+            const genderMode = document.getElementById('rangeGenderGroup')?.value || 'combined';
+            const headRow = document.getElementById('rangeTableHeadRow');
+            const tbody = document.getElementById('rangeTableBody');
+            const pillsWrap = document.getElementById('markRangeQuickPills');
+            const visMeta = document.getElementById('rangeVisibleMeta');
+            const printSub = document.getElementById('printMarkRangeSubHeader');
+            const badgeEl = document.getElementById('rangeSummaryBadge');
+
+            if (!headRow || !tbody || !subSel || !bandSel) return;
+
+            let basePool = studentsData
+                .filter(s => s.term === term && (gradeVal === 'all' || s.grade === gradeVal))
+                .map(s => ({ ...s }));
+
+            basePool.sort((a, b) => b.total - a.total);
+            let rnk = 1, prevTot = null;
+            basePool.forEach((s, i) => {
+                if (prevTot !== null && s.total < prevTot) rnk = i + 1;
+                prevTot = s.total;
+                s._rank = rnk;
+            });
+
+            const availSubs = gradeVal !== 'all'
+                ? getCombinedSubjectsForGrade(gradeVal, basePool)
+                : Array.from(new Set([...subjects, ...basePool.flatMap(s => Object.keys(s.marks || {}))]));
+
+            const prevSub = preserveSub ? (subSel.value || 'AVG') : 'AVG';
+            subSel.innerHTML = `<option value="AVG">${escapeHtml(t('rangeOverallAvgOpt'))}</option>` +
+                availSubs.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
+            subSel.value = (prevSub === 'AVG' || availSubs.includes(prevSub)) ? prevSub : 'AVG';
+
+            const selectedSub = subSel.value || 'AVG';
+            const selectedBand = bandSel.value || 'all';
+
+            const genderFilteredPool = genderMode === 'M'
+                ? basePool.filter(s => getStudentGender(s.id) === 'M')
+                : (genderMode === 'F' ? basePool.filter(s => getStudentGender(s.id) === 'F') : basePool);
+
+            if (pillsWrap) {
+                const pillDefs = [
+                    { code: 'all', label: t('allLevels'), activeCls: 'bg-slate-800 text-white border-slate-800', idleCls: 'bg-slate-100 text-slate-700 border-slate-300 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700' },
+                    { code: '75_100', label: '75 - 100', activeCls: 'bg-emerald-600 text-white border-emerald-600', idleCls: 'bg-emerald-50 text-emerald-800 border-emerald-300 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800' },
+                    { code: '65_74', label: '65 - 74', activeCls: 'bg-blue-600 text-white border-blue-600', idleCls: 'bg-blue-50 text-blue-800 border-blue-300 dark:bg-blue-950/50 dark:text-blue-300 dark:border-blue-800' },
+                    { code: '50_64', label: '50 - 64', activeCls: 'bg-amber-500 text-white border-amber-500', idleCls: 'bg-amber-50 text-amber-800 border-amber-300 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800' },
+                    { code: '35_49', label: '35 - 49', activeCls: 'bg-orange-500 text-white border-orange-500', idleCls: 'bg-orange-50 text-orange-800 border-orange-300 dark:bg-orange-950/50 dark:text-orange-300 dark:border-orange-800' },
+                    { code: '20_34', label: '20 - 34', activeCls: 'bg-rose-500 text-white border-rose-500', idleCls: 'bg-rose-50 text-rose-800 border-rose-300 dark:bg-rose-950/50 dark:text-rose-300 dark:border-rose-800' },
+                    { code: '0_19', label: '0 - 19', activeCls: 'bg-red-700 text-white border-red-700', idleCls: 'bg-red-50 text-red-800 border-red-300 dark:bg-red-950/50 dark:text-red-300 dark:border-red-800' }
+                ];
+                pillsWrap.innerHTML = pillDefs.map(p => {
+                    const cnt = genderFilteredPool.filter(s => {
+                        const rv = selectedSub === 'AVG' ? s.average : (s.marks ? s.marks[selectedSub] : undefined);
+                        return matchesMarkRange(rv, p.code);
+                    }).length;
+                    const isAct = selectedBand === p.code;
+                    return `<button type="button" data-range-pill="${p.code}" class="range-quick-pill px-3 py-1.5 rounded-xl border text-xs font-extrabold transition flex items-center gap-1.5 ${isAct ? p.activeCls + ' shadow-sm scale-[1.02]' : p.idleCls}">
+                        <span>${escapeHtml(p.label)}</span>
+                        <span class="px-1.5 py-0.5 rounded-md text-[11px] ${isAct ? 'bg-white/25 text-white' : 'bg-white/80 dark:bg-slate-900/70'}">${cnt}</span>
+                    </button>`;
+                }).join('');
+
+                pillsWrap.querySelectorAll('.range-quick-pill').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        bandSel.value = btn.dataset.rangePill;
+                        updateMarkRangeReport(true);
+                    });
+                });
+            }
+
+            let filtered = basePool.filter(s => {
+                const rv = selectedSub === 'AVG' ? s.average : (s.marks ? s.marks[selectedSub] : undefined);
+                return matchesMarkRange(rv, selectedBand);
+            });
+
+            if (selectedSub !== 'AVG') {
+                filtered.sort((a, b) => {
+                    const va = a.marks?.[selectedSub];
+                    const vb = b.marks?.[selectedSub];
+                    const na = (va === 'AB' || isNaN(parseFloat(va))) ? -1 : parseFloat(va);
+                    const nb = (vb === 'AB' || isNaN(parseFloat(vb))) ? -1 : parseFloat(vb);
+                    return nb - na;
+                });
+            }
+
+            const gradeLabel = gradeVal === 'all' ? t('allGrades') : gradeVal;
+            const subLabel = selectedSub === 'AVG' ? t('rangeOverallAvgOpt') : selectedSub;
+            const rangeLabel = getMarkRangeLabel(selectedBand);
+            const metaText = `${t('labelTerm')}: ${displayTerm(term)}  |  ${t('labelGrade')}: ${gradeLabel}  |  ${t('colSubject')}: ${subLabel}  |  ${t('markRangeSelectLabel')}: ${rangeLabel}`;
+
+            if (visMeta) visMeta.textContent = metaText;
+            if (printSub) printSub.textContent = metaText;
+
+            const displayCount = genderMode === 'M'
+                ? filtered.filter(s => getStudentGender(s.id) === 'M').length
+                : (genderMode === 'F' ? filtered.filter(s => getStudentGender(s.id) === 'F').length : filtered.length);
+            const pctOfClass = genderFilteredPool.length > 0 ? ((displayCount / genderFilteredPool.length) * 100).toFixed(1) : '0.0';
+            if (badgeEl) {
+                badgeEl.textContent = `${t('kpiStudents')}: ${displayCount} / ${genderFilteredPool.length} (${pctOfClass}%)`;
+            }
+
+            headRow.innerHTML = `
+                <th class="p-2.5">${escapeHtml(t('colSerial'))}</th>
+                <th class="p-2.5">${escapeHtml(t('colAdmNo'))}</th>
+                <th class="p-2.5 text-left name-col-th">${escapeHtml(t('colName'))}</th>
+                <th class="p-2.5">${escapeHtml(t('colGrade'))}</th>
+                <th class="p-2.5">${escapeHtml(t('gender'))}</th>
+                <th class="p-2.5 bg-amber-100/80 dark:bg-amber-950/40 text-amber-900 dark:text-amber-200 font-extrabold">${escapeHtml(subLabel)}</th>
+                <th class="p-2.5">${escapeHtml(t('colResultGrade'))}</th>
+                <th class="p-2.5">${escapeHtml(t('colTotal'))}</th>
+                <th class="p-2.5">${escapeHtml(t('colAverage'))}</th>
+                <th class="p-2.5">${escapeHtml(t('colRank'))}</th>
+            `;
+
+            tbody.innerHTML = renderGenderAwareRows(filtered, genderMode, 10, (s, i) => {
+                const rawVal = selectedSub === 'AVG' ? Number(s.average).toFixed(2) : (s.marks?.[selectedSub] ?? '-');
+                const gBadge = getGradeBadge(rawVal);
+                const gCode = getStudentGender(s.id);
+                return `<tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50">
+                    <td class="p-2.5 text-slate-500 font-semibold">${i + 1}</td>
+                    <td class="p-2.5 font-semibold text-blue-600 dark:text-sky-400">${escapeHtml(s.id)}</td>
+                    <td class="p-2.5 text-left font-semibold name-col-td">${escapeHtml(s.name)}</td>
+                    <td class="p-2.5 font-semibold text-indigo-700 dark:text-indigo-300">${escapeHtml(s.grade)}</td>
+                    <td class="p-2.5 text-xs font-semibold">${escapeHtml(displayGender(gCode))}</td>
+                    <td class="p-2.5 font-extrabold text-amber-800 dark:text-amber-300 bg-amber-50/70 dark:bg-amber-950/20">${escapeHtml(rawVal)}</td>
+                    <td class="p-2"><span class="inline-block min-w-[26px] px-1.5 py-0.5 rounded-md text-xs font-bold badge-${gBadge}">${gBadge}</span></td>
+                    <td class="p-2.5 font-bold">${s.total}</td>
+                    <td class="p-2.5 font-bold text-blue-600 dark:text-sky-400">${Number(s.average).toFixed(2)}</td>
+                    <td class="p-2.5 font-extrabold text-amber-600 dark:text-amber-400">${s._rank}</td>
+                </tr>`;
+            });
         }
 
         // ============================================================
@@ -7105,8 +7526,16 @@
                 e.currentTarget.textContent = anyCollapsed ? t('collapseAllReportsBtn') : t('expandAllReportsBtn');
             });
             // Enhanced Comparison Chart Events
-            document.getElementById('chartCompareMode')?.addEventListener('change', updateChart);
+            document.getElementById('chartCompareMode')?.addEventListener('change', (e) => {
+                const styleSel = document.getElementById('chartStyleSelect');
+                if (styleSel) {
+                    styleSel.value = e.target.value === 'student_terms' ? 'line' : 'bar';
+                }
+                updateChart();
+            });
+            document.getElementById('chartStudentSelect')?.addEventListener('change', updateChart);
             document.getElementById('chartSubjectSelect')?.addEventListener('change', updateChart);
+            document.getElementById('chartStyleSelect')?.addEventListener('change', updateChart);
             document.getElementById('btnDownloadChartPng')?.addEventListener('click', () => {
                 const canvas = document.getElementById('marksChart');
                 if (!canvas) return;
@@ -7146,6 +7575,20 @@
                 const tm = document.getElementById('parallelTermSelect')?.value || 'T1';
                 const grp = (document.getElementById('parallelGroupSelect')?.value || 'Parallel').replace('GRP__', 'Grade_');
                 exportCardToPDF('parallelCombinedCard', `Parallel_Combined_Marks_${grp}_${tm}.pdf`);
+            });
+
+            // Mark Range Filter & Print/PDF Report Events
+            document.getElementById('rangeTermSelect')?.addEventListener('change', () => updateMarkRangeReport(true));
+            document.getElementById('rangeGradeSelect')?.addEventListener('change', () => updateMarkRangeReport(true));
+            document.getElementById('rangeSubjectSelect')?.addEventListener('change', () => updateMarkRangeReport(true));
+            document.getElementById('rangeBandSelect')?.addEventListener('change', () => updateMarkRangeReport(true));
+            document.getElementById('rangeGenderGroup')?.addEventListener('change', () => updateMarkRangeReport(true));
+            document.getElementById('btnPrintMarkRange')?.addEventListener('click', () => printSection('analysis-range'));
+            document.getElementById('btnPdfMarkRange')?.addEventListener('click', () => {
+                const tm = document.getElementById('rangeTermSelect')?.value || 'T1';
+                const g = document.getElementById('rangeGradeSelect')?.value || 'All';
+                const rng = document.getElementById('rangeBandSelect')?.value || 'all';
+                exportCardToPDF('markRangeReportCard', `Mark_Range_${rng}_${g}_${tm}.pdf`);
             });
 
             document.getElementById('btnPrintFullAnalysis')?.addEventListener('click', () => printSection('analysis-full'));
