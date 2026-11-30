@@ -353,13 +353,32 @@
             padding: 4px 6px !important;
         }
 
-        /* Uniform World-Class Print & PDF Action Buttons */
-        .btn-report-action {
-            min-width: 158px;
-            height: 38px;
-            padding: 0 14px;
+        /* Uniform World-Class Standard Buttons Across Entire App */
+        #tabNavBar .tab-btn {
+            min-height: 46px;
+            height: 46px;
+            padding: 0 12px !important;
+            border-radius: 0.75rem !important;
+            font-size: 12.5px !important;
+            font-weight: 700 !important;
+            display: inline-flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            gap: 6px !important;
+            white-space: nowrap;
+            transition: all 0.18s ease !important;
+        }
+        #tabNavBar .tab-btn:hover {
+            transform: translateY(-1px);
+        }
+
+        .btn-report-action,
+        #mainApp button[type="submit"],
+        #mainApp button[type="button"]:not(.collapse-toggle):not(.tab-btn):not(.lang-btn-header):not(.range-quick-pill):not(#themeToggleApp):not(#studentDropdownTrigger):not(#teacherSubjectTrigger):not(.btn-edit-student):not(.btn-del-student):not(.btn-edit-teacher):not(.btn-del-teacher) {
+            min-height: 40px;
+            padding: 0 16px;
             border-radius: 0.75rem;
-            font-size: 12px;
+            font-size: 12.5px;
             font-weight: 700;
             display: inline-flex;
             align-items: center;
@@ -369,18 +388,42 @@
             transition: all 0.18s ease;
             box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
         }
-        .btn-report-action:hover {
+        .btn-report-action {
+            min-width: 158px;
+            height: 40px;
+        }
+        #mainApp button[type="submit"]:hover,
+        #mainApp button[type="button"]:not(.collapse-toggle):not(.tab-btn):not(.lang-btn-header):not(.range-quick-pill):not(#themeToggleApp):not(#studentDropdownTrigger):not(#teacherSubjectTrigger):hover {
             transform: translateY(-1px);
             box-shadow: 0 4px 10px rgba(15, 23, 42, 0.14);
         }
-        .btn-report-action:active {
+        #mainApp button[type="submit"]:active,
+        #mainApp button[type="button"]:not(.collapse-toggle):not(.tab-btn):active {
             transform: translateY(0);
+        }
+        .btn-edit-student, .btn-del-student, .btn-edit-teacher, .btn-del-teacher {
+            min-width: 68px;
+            height: 30px;
+            padding: 0 10px !important;
+            border-radius: 0.5rem !important;
+            font-size: 11px !important;
+            font-weight: 700 !important;
+            display: inline-flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            transition: all 0.15s ease;
         }
         @media (max-width: 640px) {
             .btn-report-action {
                 flex: 1 1 140px;
                 min-width: 138px;
             }
+        }
+
+        /* Universal Collapsible Card Styles (Auto-expanded in Print & PDF) */
+        .pdf-mode .collapsible-card-body { display: block !important; }
+        @media print {
+            .collapsible-card-body { display: block !important; }
         }
 
         /* World-Class SaaS Analytics Surface Polish */
@@ -715,22 +758,22 @@
             </div>
         </section>
 
-        <!-- 6 Navigation Tabs -->
+        <!-- 6 Navigation Tabs (Ordered Workflow: Curriculum -> Students -> Teachers -> Marks -> Analysis -> Settings) -->
         <nav id="tabNavBar" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 mb-6">
+            <button type="button" data-tab="curriculum" class="tab-btn px-3 py-3 rounded-xl text-xs sm:text-sm font-bold border transition flex items-center justify-center gap-1.5">
+                <span>📚</span><span data-i18n="tabCurriculum">ශ්‍රේණි හා විෂයයන්</span>
+            </button>
+            <button type="button" data-tab="students" class="tab-btn px-3 py-3 rounded-xl text-xs sm:text-sm font-bold border transition flex items-center justify-center gap-1.5">
+                <span>🎓</span><span data-i18n="tabStudents">සිසු ලියාපදිංචිය</span>
+            </button>
+            <button type="button" data-tab="teachers" class="tab-btn px-3 py-3 rounded-xl text-xs sm:text-sm font-bold border transition flex items-center justify-center gap-1.5">
+                <span>👨‍🏫</span><span data-i18n="tabTeachers">ගුරු ලියාපදිංචිය</span>
+            </button>
             <button type="button" data-tab="marks" class="tab-btn px-3 py-3 rounded-xl text-xs sm:text-sm font-bold border transition flex items-center justify-center gap-1.5">
                 <span>📊</span><span data-i18n="tabMarks">ලකුණු කළමනාකරණය</span>
             </button>
             <button type="button" data-tab="analysis" class="tab-btn px-3 py-3 rounded-xl text-xs sm:text-sm font-bold border transition flex items-center justify-center gap-1.5">
-                <span>📈</span><span data-i18n="tabAnalysis">ප්‍රතිඵල විශ්ලේෂණය</span>
-            </button>
-            <button type="button" data-tab="curriculum" class="tab-btn px-3 py-3 rounded-xl text-xs sm:text-sm font-bold border transition flex items-center justify-center gap-1.5">
-                <span>📚</span><span data-i18n="tabCurriculum">ශ්‍රේණි සහ විෂයයන්</span>
-            </button>
-            <button type="button" data-tab="students" class="tab-btn px-3 py-3 rounded-xl text-xs sm:text-sm font-bold border transition flex items-center justify-center gap-1.5">
-                <span>🎓</span><span data-i18n="tabStudents">ශිෂ්‍ය ලියාපදිංචිය</span>
-            </button>
-            <button type="button" data-tab="teachers" class="tab-btn px-3 py-3 rounded-xl text-xs sm:text-sm font-bold border transition flex items-center justify-center gap-1.5">
-                <span>👨‍🏫</span><span data-i18n="tabTeachers">ගුරු ලියාපදිංචිය</span>
+                <span>📈</span><span data-i18n="tabAnalysis">ලකුණු විශ්ලේෂණය</span>
             </button>
             <button type="button" data-tab="settings" class="tab-btn px-3 py-3 rounded-xl text-xs sm:text-sm font-bold border transition flex items-center justify-center gap-1.5">
                 <span>⚙️</span><span data-i18n="tabSettings">පාසල් සැකසුම්</span>
@@ -2012,9 +2055,9 @@
                 kpiGrades: "මුළු ශ්‍රේණි",
                 kpiMarks: "ලකුණු වාර්තා",
                 tabMarks: "ලකුණු කළමනාකරණය",
-                tabAnalysis: "ප්‍රතිඵල විශ්ලේෂණය",
-                tabCurriculum: "ශ්‍රේණි සහ විෂයයන්",
-                tabStudents: "ශිෂ්‍ය ලියාපදිංචිය",
+                tabAnalysis: "ලකුණු විශ්ලේෂණය",
+                tabCurriculum: "ශ්‍රේණි හා විෂයයන්",
+                tabStudents: "සිසු ලියාපදිංචිය",
                 tabTeachers: "ගුරු ලියාපදිංචිය",
                 tabSettings: "පාසල් සැකසුම්",
                 subjectWiseTitle: "විෂය අනුව ලකුණු ඇතුළත් කිරීම",
@@ -2977,7 +3020,7 @@
         // ============================================================
         let currentLang = localStorage.getItem('sma_lang') || 'si';
         let currentTheme = localStorage.getItem('sma_theme') || 'light';
-        let activeTab = 'marks';
+        let activeTab = 'curriculum';
 
         let tokenClient = null;
         let accessToken = null;
@@ -6334,6 +6377,7 @@
             document.getElementById('reg_address').value = s.address;
             document.getElementById('reg_phone').value = s.phone;
             document.getElementById('studentSubmitBtn').textContent = t('updateStudentBtn');
+            if (window._expandCardContaining) window._expandCardContaining(document.getElementById('studentRegForm'));
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
 
@@ -6471,6 +6515,7 @@
             document.getElementById('treg_subjects_hidden').value = tc.subjects || '';
             renderTeacherSubjectCheckboxes();
             document.getElementById('teacherSubmitBtn').textContent = t('updateTeacherBtn');
+            if (window._expandCardContaining) window._expandCardContaining(document.getElementById('teacherRegForm'));
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
 
@@ -7504,7 +7549,96 @@
             document.getElementById('analysisGenderGroup')?.addEventListener('change', updateAnalysisTables);
             document.getElementById('analysisShowGenderCol')?.addEventListener('change', updateAnalysisTables);
 
-            // Collapsible Analysis Sheets (All collapsed by default; expand only when needed)
+            // Universal Collapsible Cards Engine: Collapse ALL sections by their title across all 6 tabs
+            function expandCardContaining(el) {
+                if (!el) return;
+                const body = el.closest('.collapsible-card-body, .analysis-card-body');
+                if (body && body.classList.contains('hidden')) {
+                    body.classList.remove('hidden');
+                    const card = body.parentElement;
+                    const ch = card?.querySelector('.collapse-chevron');
+                    if (ch) ch.textContent = '▼';
+                }
+            }
+            window._expandCardContaining = expandCardContaining;
+
+            function initUniversalCollapsibles() {
+                let uidCounter = 1;
+                document.querySelectorAll('#mainApp .tab-content h3').forEach(h3 => {
+                    // Skip cards that already have an explicit collapse-toggle (e.g. Sheet 1, 2, 3 in Analysis)
+                    if (h3.closest('.collapse-toggle')) return;
+
+                    // Locate the card container
+                    const headerWrapper = h3.parentElement?.classList.contains('flex') || h3.parentElement?.classList.contains('border-b')
+                        ? h3.parentElement
+                        : (h3.parentElement?.parentElement?.classList.contains('border-b') ? h3.parentElement.parentElement : null);
+
+                    const card = headerWrapper ? headerWrapper.parentElement : h3.parentElement;
+                    if (!card || card.dataset.collapsibleInit === '1') return;
+                    card.dataset.collapsibleInit = '1';
+
+                    const bodyId = `autoCollapseBody_${uidCounter++}`;
+                    const bodyWrap = document.createElement('div');
+                    bodyWrap.id = bodyId;
+                    bodyWrap.className = 'collapsible-card-body hidden pt-3 space-y-4';
+
+                    const anchorEl = headerWrapper || h3;
+                    const children = Array.from(card.children);
+                    let pastHeader = false;
+                    children.forEach(child => {
+                        if (child === anchorEl) {
+                            pastHeader = true;
+                            return;
+                        }
+                        if (child.classList.contains('print-header')) return;
+                        if (pastHeader) {
+                            bodyWrap.appendChild(child);
+                        }
+                    });
+                    if (bodyWrap.children.length === 0) return;
+
+                    // Build clean clickable title trigger with standard chevron
+                    if (headerWrapper) {
+                        const titleBlock = h3.parentElement === headerWrapper ? h3 : h3.parentElement;
+                        const triggerBtn = document.createElement('button');
+                        triggerBtn.type = 'button';
+                        triggerBtn.dataset.collapseTarget = bodyId;
+                        triggerBtn.className = 'collapse-toggle flex items-center gap-2.5 text-left flex-1 group cursor-pointer bg-transparent border-0 p-0';
+                        const chev = document.createElement('span');
+                        chev.className = 'collapse-chevron inline-flex items-center justify-center w-7 h-7 rounded-lg bg-blue-100 dark:bg-blue-950 text-blue-700 dark:text-sky-300 text-xs font-extrabold shrink-0 transition';
+                        chev.textContent = '▶';
+                        headerWrapper.insertBefore(triggerBtn, titleBlock);
+                        triggerBtn.appendChild(chev);
+                        triggerBtn.appendChild(titleBlock);
+                        headerWrapper.classList.remove('mb-4', 'pb-3', 'border-b', 'border-slate-200', 'dark:border-slate-800');
+                        headerWrapper.classList.add('no-print');
+                    } else {
+                        const headerBar = document.createElement('div');
+                        headerBar.className = 'flex items-center justify-between gap-2 no-print';
+                        const triggerBtn = document.createElement('button');
+                        triggerBtn.type = 'button';
+                        triggerBtn.dataset.collapseTarget = bodyId;
+                        triggerBtn.className = 'collapse-toggle flex items-center gap-2.5 text-left w-full group cursor-pointer bg-transparent border-0 p-0';
+                        const chev = document.createElement('span');
+                        chev.className = 'collapse-chevron inline-flex items-center justify-center w-7 h-7 rounded-lg bg-blue-100 dark:bg-blue-950 text-blue-700 dark:text-sky-300 text-xs font-extrabold shrink-0 transition';
+                        chev.textContent = '▶';
+                        h3.classList.remove('pb-3', 'mb-4', 'border-b', 'border-slate-200', 'dark:border-slate-800');
+                        h3.classList.add('group-hover:text-blue-600', 'dark:group-hover:text-sky-400', 'transition');
+                        card.insertBefore(headerBar, h3);
+                        triggerBtn.appendChild(chev);
+                        triggerBtn.appendChild(h3);
+                        headerBar.appendChild(triggerBtn);
+                    }
+
+                    // Keep collapsed card compact under its title bar
+                    card.classList.remove('space-y-4', 'space-y-6');
+                    card.appendChild(bodyWrap);
+                });
+            }
+
+            initUniversalCollapsibles();
+
+            // Bind click handler to ALL collapsible cards (existing Analysis sheets + all universal cards)
             document.querySelectorAll('.collapse-toggle').forEach(btn => {
                 btn.addEventListener('click', () => {
                     const targetId = btn.dataset.collapseTarget;
@@ -7513,14 +7647,18 @@
                     if (!body) return;
                     const isHidden = body.classList.toggle('hidden');
                     if (chevron) chevron.textContent = isHidden ? '▶' : '▼';
+                    // If expanded card contains the Chart canvas, refresh Chart.js so dimensions fit cleanly
+                    if (!isHidden && body.querySelector('#marksChart')) {
+                        setTimeout(updateChart, 60);
+                    }
                 });
             });
 
             document.getElementById('btnToggleAllAnalysis')?.addEventListener('click', (e) => {
-                const bodies = Array.from(document.querySelectorAll('#analysisFullReportContainer .analysis-card-body'));
+                const bodies = Array.from(document.querySelectorAll('#tab-analysis .analysis-card-body, #tab-analysis .collapsible-card-body'));
                 const anyCollapsed = bodies.some(b => b.classList.contains('hidden'));
                 bodies.forEach(b => b.classList.toggle('hidden', !anyCollapsed));
-                document.querySelectorAll('#analysisFullReportContainer .collapse-chevron').forEach(ch => {
+                document.querySelectorAll('#tab-analysis .collapse-chevron').forEach(ch => {
                     ch.textContent = anyCollapsed ? '▼' : '▶';
                 });
                 e.currentTarget.textContent = anyCollapsed ? t('collapseAllReportsBtn') : t('expandAllReportsBtn');
@@ -7751,7 +7889,7 @@
             bindEvents();
             updateSchoolLogoUI(schoolLogo);
             setLanguage(currentLang);
-            openTab('marks');
+            openTab('curriculum');
 
             // Handle ?gas=WEB_APP_URL deep link so teachers do not need manual URL setup
             const urlParams = new URLSearchParams(window.location.search);
