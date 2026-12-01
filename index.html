@@ -2360,6 +2360,9 @@
                 markRangeSelectLabel: "ලකුණු පරාසය",
                 rangeOverallAvgOpt: "සමස්ත සාමාන්‍යය (Average)",
                 rangeTargetMarkCol: "ලකුණු / සාමාන්‍යය",
+                toastTeacherNoDelete: "ගුරුවරුන්ට කිසිදු දත්තයක් මකා දැමීමට අවසර නැත.",
+                toastTeacherOwnEditOnly: "ඔබට සංස්කරණය කළ හැක්කේ ඔබ ඇතුළත් කළ තොරතුරු පමණි.",
+                readOnlyBadge: "🔒 කියවීමට පමණි",
             }),
             en: Object.freeze({
                 appTitle: "School Marks Analyzer",
@@ -2686,6 +2689,9 @@
                 markRangeSelectLabel: "Mark Range",
                 rangeOverallAvgOpt: "Overall Average",
                 rangeTargetMarkCol: "Mark / Average",
+                toastTeacherNoDelete: "Teachers are not permitted to delete any records.",
+                toastTeacherOwnEditOnly: "You can only edit records that you entered yourself.",
+                readOnlyBadge: "🔒 Read-only",
             }),
             ta: Object.freeze({
                 appTitle: "பாடசாலை புள்ளிகள் பகுப்பாய்வு",
@@ -3012,6 +3018,9 @@
                 markRangeSelectLabel: "புள்ளி வீச்சு",
                 rangeOverallAvgOpt: "மொத்த சராசரி (Average)",
                 rangeTargetMarkCol: "புள்ளி / சராசரி",
+                toastTeacherNoDelete: "ஆசிரியர்கள் எந்தத் தரவையும் நீக்க அனுமதி இல்லை.",
+                toastTeacherOwnEditOnly: "நீங்கள் உள்ளிட்ட விவரங்களை மட்டுமே திருத்த முடியும்.",
+                readOnlyBadge: "🔒 படிக்க மட்டும்",
             })
         });
 
@@ -3785,7 +3794,7 @@
             tokenClient.requestAccessToken(reqOpts);
         }
 
-        const EMBEDDED_CODE_GS = "const SPREADSHEET_ID = SpreadsheetApp.getActiveSpreadsheet().getId();\n\nfunction jsonResponse(obj) {\n  return ContentService\n    .createTextOutput(JSON.stringify(obj))\n    .setMimeType(ContentService.MimeType.JSON);\n}\n\nfunction hashPassword(pwd) {\n  const raw = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(pwd).trim());\n  return raw.map(b => ('0' + ((b + 256) % 256).toString(16)).slice(-2)).join('');\n}\n\nfunction ensureTeachersAuthColumns(sheet) {\n  const lastCol = Math.max(sheet.getLastColumn(), 1);\n  const headers = sheet.getRange(1, 1, 1, lastCol).getValues()[0];\n  let passIdx = headers.indexOf('passwordHash') + 1;\n  let roleIdx = headers.indexOf('role') + 1;\n\n  if (passIdx === 0) {\n    passIdx = headers.filter(String).length + 1;\n    sheet.getRange(1, passIdx).setValue('passwordHash');\n  }\n  if (roleIdx === 0) {\n    roleIdx = sheet.getLastColumn() + 1;\n    sheet.getRange(1, roleIdx).setValue('role');\n  }\n  return { passIdx, roleIdx };\n}\n\nfunction doPost(e) {\n  const lock = LockService.getScriptLock();\n  lock.waitLock(15000);\n\n  try {\n    const body = JSON.parse(e.postData.contents);\n    const action = body.action;\n    const targetSheetId = (body && body.spreadsheetId) ? String(body.spreadsheetId).trim() : SPREADSHEET_ID;\n    const ss = SpreadsheetApp.openById(targetSheetId);\n\n    // 1. Register Teacher Account (under the same main Google Sheet)\n    if (action === 'registerTeacher') {\n      const teacherId = String(body.teacherId || '').trim();\n      const phone = String(body.phone || '').trim().replace(/[\\s-]/g, '');\n      const password = String(body.password || '').trim();\n\n      if (!teacherId || !password) {\n        return jsonResponse({ ok: false, error: 'Teacher ID \u0dc3\u0dc4 Password \u0d85\u0dc0\u0dc1\u0dca\u200d\u0dba\u0dba\u0dd2.' });\n      }\n\n      const tSheet = ss.getSheetByName('Teachers');\n      if (!tSheet) return jsonResponse({ ok: false, error: 'Teachers sheet \u0dc4\u0db8\u0dd4 \u0db1\u0ddc\u0dc0\u0dd3\u0dba.' });\n\n      const { passIdx, roleIdx } = ensureTeachersAuthColumns(tSheet);\n      const rows = tSheet.getDataRange().getValues();\n\n      for (let i = 1; i < rows.length; i++) {\n        const rowId = String(rows[i][0] || '').trim();\n        const rowPhone = String(rows[i][9] || '').trim().replace(/[\\s-]/g, '');\n        if (rowId.toLowerCase() === teacherId.toLowerCase()) {\n          if (phone && rowPhone && rowPhone !== phone) {\n            return jsonResponse({ ok: false, error: '\u0daf\u0dd4\u0dbb\u0d9a\u0dae\u0db1 \u0d85\u0d82\u0d9a\u0dba \u0d9c\u0dd4\u0dbb\u0dd4 \u0dbd\u0dda\u0d9b\u0db1\u0dba\u0dda \u0d87\u0dad\u0dd2 \u0d85\u0d82\u0d9a\u0dba\u0da7 \u0db1\u0ddc\u0d9c\u0dd0\u0dbd\u0db4\u0dda.' });\n          }\n          const existingHash = String(tSheet.getRange(i + 1, passIdx).getValue() || '').trim();\n          if (existingHash) {\n            return jsonResponse({ ok: false, error: '\u0db8\u0dd9\u0db8 Teacher ID \u0dc3\u0db3\u0dc4\u0dcf \u0daf\u0dd0\u0db1\u0da7\u0db8\u0dad\u0dca Account \u0d91\u0d9a\u0d9a\u0dca \u0d87\u0dad.' });\n          }\n          tSheet.getRange(i + 1, passIdx).setValue(hashPassword(password));\n          const currentRole = String(tSheet.getRange(i + 1, roleIdx).getValue() || '').trim();\n          if (!currentRole) tSheet.getRange(i + 1, roleIdx).setValue('teacher');\n\n          return jsonResponse({\n            ok: true,\n            user: {\n              id: rowId,\n              name: rows[i][1] || '',\n              classTeacher: rows[i][10] || 'NONE',\n              subjects: rows[i][11] || '',\n              role: currentRole || 'teacher'\n            }\n          });\n        }\n      }\n      return jsonResponse({ ok: false, error: '\u0db8\u0dd9\u0db8 Teacher ID \u0db4\u0daf\u0dca\u0db0\u0dad\u0dd2\u0dba\u0dda \u0dbd\u0dd2\u0dba\u0dcf\u0db4\u0daf\u0dd2\u0d82\u0da0\u0dd2 \u0d9a\u0dbb \u0db1\u0ddc\u0db8\u0dd0\u0dad. \u0db4\u0dbb\u0dd2\u0db4\u0dcf\u0dbd\u0d9a\u0d9c\u0dd9\u0db1\u0dca \u0dc0\u0dd2\u0db8\u0dc3\u0db1\u0dca\u0db1.' });\n    }\n\n    // 2. Teacher Login\n    if (action === 'loginTeacher') {\n      const teacherId = String(body.teacherId || '').trim();\n      const password = String(body.password || '').trim();\n      const tSheet = ss.getSheetByName('Teachers');\n      if (!tSheet) return jsonResponse({ ok: false, error: 'Teachers sheet \u0dc4\u0db8\u0dd4 \u0db1\u0ddc\u0dc0\u0dd3\u0dba.' });\n\n      const { passIdx, roleIdx } = ensureTeachersAuthColumns(tSheet);\n      const rows = tSheet.getDataRange().getValues();\n      const inputHash = hashPassword(password);\n\n      for (let i = 1; i < rows.length; i++) {\n        const rowId = String(rows[i][0] || '').trim();\n        if (rowId.toLowerCase() === teacherId.toLowerCase()) {\n          const savedHash = String(rows[i][passIdx - 1] || '').trim();\n          if (!savedHash) {\n            return jsonResponse({ ok: false, error: '\u0db8\u0dd9\u0db8 \u0d9c\u0dd4\u0dbb\u0dd4\u0dc0\u0dbb\u0dba\u0dcf \u0dad\u0dc0\u0db8 Account \u0d91\u0d9a\u0d9a\u0dca \u0dc3\u0dcf\u0daf\u0dcf\u0d9c\u0dd9\u0db1 \u0db1\u0dd0\u0dad. Account \u0dc3\u0dcf\u0daf\u0db1\u0dca\u0db1.' });\n          }\n          if (savedHash !== inputHash) {\n            return jsonResponse({ ok: false, error: 'Password \u0dc0\u0dd0\u0dbb\u0daf\u0dd2\u0dba\u0dd2.' });\n          }\n          return jsonResponse({\n            ok: true,\n            user: {\n              id: rowId,\n              name: rows[i][1] || '',\n              classTeacher: rows[i][10] || 'NONE',\n              subjects: rows[i][11] || '',\n              role: String(rows[i][roleIdx - 1] || 'teacher')\n            }\n          });\n        }\n      }\n      return jsonResponse({ ok: false, error: 'Teacher ID \u0dc4\u0db8\u0dd4 \u0db1\u0ddc\u0dc0\u0dd3\u0dba.' });\n    }\n\n    // 3. Load Complete Database Bundle\n    if (action === 'getBundle') {\n      const getRows = (name, startCol, endCol) => {\n        const sh = ss.getSheetByName(name);\n        if (!sh || sh.getLastRow() < 2) return [];\n        return sh.getRange(2, startCol, sh.getLastRow() - 1, endCol).getValues();\n      };\n      return jsonResponse({\n        ok: true,\n        spreadsheetId: targetSheetId,\n        settings: getRows('Settings', 1, 2),\n        config: getRows('Config', 1, 2),\n        students: getRows('Students', 1, 9),\n        teachers: getRows('Teachers', 1, 12),\n        marks: getRows('Marks', 1, 9)\n      });\n    }\n\n    // 4. Concurrent-Safe Marks Upsert (Merge without overwriting other teachers' subjects)\n    if (action === 'upsertMarks') {\n      const mSheet = ss.getSheetByName('Marks');\n      const incoming = Array.isArray(body.records) ? body.records : [];\n      const existingRows = mSheet.getLastRow() > 1\n        ? mSheet.getRange(2, 1, mSheet.getLastRow() - 1, 9).getValues()\n        : [];\n\n      const map = new Map();\n      existingRows.forEach(r => {\n        if (r[0]) map.set(`${r[0]}__${r[2]}__${r[3]}`, r);\n      });\n\n      incoming.forEach(m => {\n        const key = `${m.id}__${m.term}__${m.grade}`;\n        const prev = map.get(key);\n        let mergedMarks = m.marks || {};\n        if (prev && prev[8]) {\n          try {\n            const oldObj = JSON.parse(prev[8]);\n            mergedMarks = { ...oldObj, ...mergedMarks };\n          } catch (e) {}\n        }\n        let tot = 0, cnt = 0;\n        Object.values(mergedMarks).forEach(v => {\n          if (v !== 'AB' && v !== '' && !isNaN(parseFloat(v))) tot += parseFloat(v);\n          cnt++;\n        });\n        const totalVal = parseFloat(tot.toFixed(2));\n        const avgVal = cnt > 0 ? parseFloat((tot / cnt).toFixed(2)) : 0;\n\n        map.set(key, [\n          m.id, m.name, m.term, m.grade, m.fullClassName || m.grade,\n          totalVal, avgVal, m.serialNo || 1, JSON.stringify(mergedMarks)\n        ]);\n      });\n\n      const outRows = Array.from(map.values());\n      mSheet.clearContents();\n      mSheet.getRange(1, 1, 1, 9).setValues([['id', 'name', 'term', 'grade', 'fullClassName', 'total', 'average', 'serialNo', 'marksJSON']]);\n      if (outRows.length > 0) {\n        mSheet.getRange(2, 1, outRows.length, 9).setValues(outRows);\n      }\n      return jsonResponse({ ok: true, marks: outRows });\n    }\n\n    // 5. Generic Tab Sync\n    if (action === 'syncTab') {\n      const sh = ss.getSheetByName(body.tabName);\n      if (!sh) return jsonResponse({ ok: false, error: 'Tab not found: ' + body.tabName });\n      const headers = body.headers || [];\n      const rows = body.rows || [];\n      sh.clearContents();\n      sh.getRange(1, 1, 1, headers.length).setValues([headers]);\n      if (rows.length > 0) {\n        sh.getRange(2, 1, rows.length, headers.length).setValues(rows);\n      }\n      return jsonResponse({ ok: true });\n    }\n\n    return jsonResponse({ ok: false, error: 'Unknown action' });\n  } catch (err) {\n    return jsonResponse({ ok: false, error: err.message });\n  } finally {\n    lock.releaseLock();\n  }\n}\n";
+        const EMBEDDED_CODE_GS = "const SPREADSHEET_ID = SpreadsheetApp.getActiveSpreadsheet().getId();\n\nfunction jsonResponse(obj) {\n  return ContentService\n    .createTextOutput(JSON.stringify(obj))\n    .setMimeType(ContentService.MimeType.JSON);\n}\n\nfunction hashPassword(pwd) {\n  const raw = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(pwd).trim());\n  return raw.map(b => ('0' + ((b + 256) % 256).toString(16)).slice(-2)).join('');\n}\n\nfunction ensureTeachersAuthColumns(sheet) {\n  const lastCol = Math.max(sheet.getLastColumn(), 1);\n  const headers = sheet.getRange(1, 1, 1, lastCol).getValues()[0];\n  let passIdx = headers.indexOf('passwordHash') + 1;\n  let roleIdx = headers.indexOf('role') + 1;\n\n  if (passIdx === 0) {\n    passIdx = headers.filter(String).length + 1;\n    sheet.getRange(1, passIdx).setValue('passwordHash');\n  }\n  if (roleIdx === 0) {\n    roleIdx = sheet.getLastColumn() + 1;\n    sheet.getRange(1, roleIdx).setValue('role');\n  }\n  return { passIdx, roleIdx };\n}\n\nfunction ensureStudentsCreatedByColumn(sheet) {\n  const lastCol = Math.max(sheet.getLastColumn(), 9);\n  const headers = sheet.getRange(1, 1, 1, lastCol).getValues()[0];\n  if (headers.length < 10 || String(headers[9] || '').trim() !== 'createdBy') {\n    sheet.getRange(1, 10).setValue('createdBy');\n  }\n}\n\nfunction doPost(e) {\n  const lock = LockService.getScriptLock();\n  lock.waitLock(15000);\n\n  try {\n    const body = JSON.parse(e.postData.contents);\n    const action = body.action;\n    const targetSheetId = (body && body.spreadsheetId) ? String(body.spreadsheetId).trim() : SPREADSHEET_ID;\n    const ss = SpreadsheetApp.openById(targetSheetId);\n\n    // 1. Register Teacher Account (under the same main Google Sheet)\n    if (action === 'registerTeacher') {\n      const teacherId = String(body.teacherId || '').trim();\n      const phone = String(body.phone || '').trim().replace(/[\\s-]/g, '');\n      const password = String(body.password || '').trim();\n\n      if (!teacherId || !password) {\n        return jsonResponse({ ok: false, error: 'Teacher ID \u0dc3\u0dc4 Password \u0d85\u0dc0\u0dc1\u0dca\u200d\u0dba\u0dba\u0dd2.' });\n      }\n\n      const tSheet = ss.getSheetByName('Teachers');\n      if (!tSheet) return jsonResponse({ ok: false, error: 'Teachers sheet \u0dc4\u0db8\u0dd4 \u0db1\u0ddc\u0dc0\u0dd3\u0dba.' });\n\n      const { passIdx, roleIdx } = ensureTeachersAuthColumns(tSheet);\n      const rows = tSheet.getDataRange().getValues();\n\n      for (let i = 1; i < rows.length; i++) {\n        const rowId = String(rows[i][0] || '').trim();\n        const rowPhone = String(rows[i][9] || '').trim().replace(/[\\s-]/g, '');\n        if (rowId.toLowerCase() === teacherId.toLowerCase()) {\n          if (phone && rowPhone && rowPhone !== phone) {\n            return jsonResponse({ ok: false, error: '\u0daf\u0dd4\u0dbb\u0d9a\u0dae\u0db1 \u0d85\u0d82\u0d9a\u0dba \u0d9c\u0dd4\u0dbb\u0dd4 \u0dbd\u0dda\u0d9b\u0db1\u0dba\u0dda \u0d87\u0dad\u0dd2 \u0d85\u0d82\u0d9a\u0dba\u0da7 \u0db1\u0ddc\u0d9c\u0dd0\u0dbd\u0db4\u0dda.' });\n          }\n          const existingHash = String(tSheet.getRange(i + 1, passIdx).getValue() || '').trim();\n          if (existingHash) {\n            return jsonResponse({ ok: false, error: '\u0db8\u0dd9\u0db8 Teacher ID \u0dc3\u0db3\u0dc4\u0dcf \u0daf\u0dd0\u0db1\u0da7\u0db8\u0dad\u0dca Account \u0d91\u0d9a\u0d9a\u0dca \u0d87\u0dad.' });\n          }\n          tSheet.getRange(i + 1, passIdx).setValue(hashPassword(password));\n          const currentRole = String(tSheet.getRange(i + 1, roleIdx).getValue() || '').trim();\n          if (!currentRole) tSheet.getRange(i + 1, roleIdx).setValue('teacher');\n\n          return jsonResponse({\n            ok: true,\n            user: {\n              id: rowId,\n              name: rows[i][1] || '',\n              classTeacher: rows[i][10] || 'NONE',\n              subjects: rows[i][11] || '',\n              role: currentRole || 'teacher'\n            }\n          });\n        }\n      }\n      return jsonResponse({ ok: false, error: '\u0db8\u0dd9\u0db8 Teacher ID \u0db4\u0daf\u0dca\u0db0\u0dad\u0dd2\u0dba\u0dda \u0dbd\u0dd2\u0dba\u0dcf\u0db4\u0daf\u0dd2\u0d82\u0da0\u0dd2 \u0d9a\u0dbb \u0db1\u0ddc\u0db8\u0dd0\u0dad. \u0db4\u0dbb\u0dd2\u0db4\u0dcf\u0dbd\u0d9a\u0d9c\u0dd9\u0db1\u0dca \u0dc0\u0dd2\u0db8\u0dc3\u0db1\u0dca\u0db1.' });\n    }\n\n    // 2. Teacher Login\n    if (action === 'loginTeacher') {\n      const teacherId = String(body.teacherId || '').trim();\n      const password = String(body.password || '').trim();\n      const tSheet = ss.getSheetByName('Teachers');\n      if (!tSheet) return jsonResponse({ ok: false, error: 'Teachers sheet \u0dc4\u0db8\u0dd4 \u0db1\u0ddc\u0dc0\u0dd3\u0dba.' });\n\n      const { passIdx, roleIdx } = ensureTeachersAuthColumns(tSheet);\n      const rows = tSheet.getDataRange().getValues();\n      const inputHash = hashPassword(password);\n\n      for (let i = 1; i < rows.length; i++) {\n        const rowId = String(rows[i][0] || '').trim();\n        if (rowId.toLowerCase() === teacherId.toLowerCase()) {\n          const savedHash = String(rows[i][passIdx - 1] || '').trim();\n          if (!savedHash) {\n            return jsonResponse({ ok: false, error: '\u0db8\u0dd9\u0db8 \u0d9c\u0dd4\u0dbb\u0dd4\u0dc0\u0dbb\u0dba\u0dcf \u0dad\u0dc0\u0db8 Account \u0d91\u0d9a\u0d9a\u0dca \u0dc3\u0dcf\u0daf\u0dcf\u0d9c\u0dd9\u0db1 \u0db1\u0dd0\u0dad. Account \u0dc3\u0dcf\u0daf\u0db1\u0dca\u0db1.' });\n          }\n          if (savedHash !== inputHash) {\n            return jsonResponse({ ok: false, error: 'Password \u0dc0\u0dd0\u0dbb\u0daf\u0dd2\u0dba\u0dd2.' });\n          }\n          return jsonResponse({\n            ok: true,\n            user: {\n              id: rowId,\n              name: rows[i][1] || '',\n              classTeacher: rows[i][10] || 'NONE',\n              subjects: rows[i][11] || '',\n              role: String(rows[i][roleIdx - 1] || 'teacher')\n            }\n          });\n        }\n      }\n      return jsonResponse({ ok: false, error: 'Teacher ID \u0dc4\u0db8\u0dd4 \u0db1\u0ddc\u0dc0\u0dd3\u0dba.' });\n    }\n\n    // 3. Load Complete Database Bundle\n    if (action === 'getBundle') {\n      const getRows = (name, startCol, endCol) => {\n        const sh = ss.getSheetByName(name);\n        if (!sh || sh.getLastRow() < 2) return [];\n        const cols = Math.min(endCol, Math.max(sh.getLastColumn(), 1));\n        return sh.getRange(2, startCol, sh.getLastRow() - 1, cols).getValues();\n      };\n      return jsonResponse({\n        ok: true,\n        spreadsheetId: targetSheetId,\n        settings: getRows('Settings', 1, 2),\n        config: getRows('Config', 1, 2),\n        students: getRows('Students', 1, 10),\n        teachers: getRows('Teachers', 1, 12),\n        marks: getRows('Marks', 1, 9)\n      });\n    }\n\n    // 4. Concurrent-Safe Marks Upsert (Merge without overwriting other teachers' subjects or deleting)\n    if (action === 'upsertMarks') {\n      const mSheet = ss.getSheetByName('Marks');\n      const incoming = Array.isArray(body.records) ? body.records : [];\n      const existingRows = mSheet.getLastRow() > 1\n        ? mSheet.getRange(2, 1, mSheet.getLastRow() - 1, 9).getValues()\n        : [];\n\n      const map = new Map();\n      existingRows.forEach(r => {\n        if (r[0]) map.set(`${r[0]}__${r[2]}__${r[3]}`, r);\n      });\n\n      incoming.forEach(m => {\n        const key = `${m.id}__${m.term}__${m.grade}`;\n        const prev = map.get(key);\n        let mergedMarks = m.marks || {};\n        if (prev && prev[8]) {\n          try {\n            const oldObj = JSON.parse(prev[8]);\n            mergedMarks = { ...oldObj, ...mergedMarks };\n          } catch (e) {}\n        }\n        let tot = 0, cnt = 0;\n        Object.values(mergedMarks).forEach(v => {\n          if (v !== 'AB' && v !== '' && !isNaN(parseFloat(v))) tot += parseFloat(v);\n          cnt++;\n        });\n        const totalVal = parseFloat(tot.toFixed(2));\n        const avgVal = cnt > 0 ? parseFloat((tot / cnt).toFixed(2)) : 0;\n\n        map.set(key, [\n          m.id, m.name, m.term, m.grade, m.fullClassName || m.grade,\n          totalVal, avgVal, m.serialNo || 1, JSON.stringify(mergedMarks)\n        ]);\n      });\n\n      const outRows = Array.from(map.values());\n      mSheet.clearContents();\n      mSheet.getRange(1, 1, 1, 9).setValues([['id', 'name', 'term', 'grade', 'fullClassName', 'total', 'average', 'serialNo', 'marksJSON']]);\n      if (outRows.length > 0) {\n        mSheet.getRange(2, 1, outRows.length, 9).setValues(outRows);\n      }\n      return jsonResponse({ ok: true, marks: outRows });\n    }\n\n    // 5. Concurrent-Safe Student Upsert (Teachers can add new or edit ONLY their own entries; zero delete)\n    if (action === 'upsertStudent') {\n      const sSheet = ss.getSheetByName('Students');\n      if (!sSheet) return jsonResponse({ ok: false, error: 'Students sheet \u0dc4\u0db8\u0dd4 \u0db1\u0ddc\u0dc0\u0dd3\u0dba.' });\n      ensureStudentsCreatedByColumn(sSheet);\n\n      const st = body.student || {};\n      const admNo = String(st.admissionNo || '').trim();\n      const actorId = String(body.actorId || '').trim();\n      const role = String(body.role || 'teacher');\n      if (!admNo) return jsonResponse({ ok: false, error: 'Admission No \u0d85\u0dc0\u0dc1\u0dca\u200d\u0dba\u0dba\u0dd2.' });\n\n      const lastRow = sSheet.getLastRow();\n      const rows = lastRow > 1 ? sSheet.getRange(2, 1, lastRow - 1, 10).getValues() : [];\n\n      let foundIdx = -1;\n      for (let i = 0; i < rows.length; i++) {\n        if (String(rows[i][0] || '').trim().toLowerCase() === admNo.toLowerCase()) {\n          foundIdx = i;\n          break;\n        }\n      }\n\n      if (foundIdx > -1) {\n        const owner = String(rows[foundIdx][9] || '').trim();\n        if (role === 'teacher' && owner.toLowerCase() !== actorId.toLowerCase()) {\n          return jsonResponse({ ok: false, error: '\u0d94\u0db6\u0da7 \u0dc3\u0d82\u0dc3\u0dca\u0d9a\u0dbb\u0dab\u0dba \u0d9a\u0dc5 \u0dc4\u0dd0\u0d9a\u0dca\u0d9a\u0dda \u0d94\u0db6 \u0d87\u0dad\u0dd4\u0dc5\u0dad\u0dca \u0d9a\u0dc5 \u0dc1\u0dd2\u0dc2\u0dca\u200d\u0dba \u0dc0\u0dcf\u0dbb\u0dca\u0dad\u0dcf \u0db4\u0db8\u0dab\u0dd2.' });\n        }\n        const updatedRow = [\n          admNo, st.fullName || '', st.nameInitials || '', st.grade || '',\n          st.gender || 'M', st.dob || '', st.scholarship || 'N',\n          st.address || '', st.phone || '', owner || actorId\n        ];\n        sSheet.getRange(foundIdx + 2, 1, 1, 10).setValues([updatedRow]);\n      } else {\n        const newRow = [\n          admNo, st.fullName || '', st.nameInitials || '', st.grade || '',\n          st.gender || 'M', st.dob || '', st.scholarship || 'N',\n          st.address || '', st.phone || '', role === 'teacher' ? actorId : (st.createdBy || 'ADMIN')\n        ];\n        sSheet.appendRow(newRow);\n      }\n\n      const freshRows = sSheet.getLastRow() > 1\n        ? sSheet.getRange(2, 1, sSheet.getLastRow() - 1, 10).getValues()\n        : [];\n      return jsonResponse({ ok: true, students: freshRows });\n    }\n\n    // 6. Concurrent-Safe Teacher Self-Update (Teachers can edit ONLY their own profile; preserves passwordHash & role)\n    if (action === 'updateOwnTeacher') {\n      const tSheet = ss.getSheetByName('Teachers');\n      if (!tSheet) return jsonResponse({ ok: false, error: 'Teachers sheet \u0dc4\u0db8\u0dd4 \u0db1\u0ddc\u0dc0\u0dd3\u0dba.' });\n\n      const tc = body.teacher || {};\n      const actorId = String(body.actorId || '').trim();\n      const targetId = String(tc.id || '').trim();\n      if (!actorId || actorId.toLowerCase() !== targetId.toLowerCase()) {\n        return jsonResponse({ ok: false, error: '\u0d94\u0db6\u0da7 \u0dc3\u0d82\u0dc3\u0dca\u0d9a\u0dbb\u0dab\u0dba \u0d9a\u0dc5 \u0dc4\u0dd0\u0d9a\u0dca\u0d9a\u0dda \u0d94\u0db6\u0dda\u0db8 \u0d9c\u0dd4\u0dbb\u0dd4 \u0dad\u0ddc\u0dbb\u0dad\u0dd4\u0dbb\u0dd4 \u0db4\u0db8\u0dab\u0dd2.' });\n      }\n\n      const lastRow = tSheet.getLastRow();\n      const rows = lastRow > 1 ? tSheet.getRange(2, 1, lastRow - 1, 12).getValues() : [];\n      for (let i = 0; i < rows.length; i++) {\n        if (String(rows[i][0] || '').trim().toLowerCase() === actorId.toLowerCase()) {\n          const updatedRow = [\n            rows[i][0], tc.name || rows[i][1], tc.nic || '', tc.address || '',\n            tc.qualifications || '', tc.salaryNo || '', tc.appointDate || '',\n            tc.schoolAppointDate || '', tc.timetableDate || '', tc.phone || rows[i][9],\n            tc.classTeacher || 'NONE', tc.subjects || ''\n          ];\n          tSheet.getRange(i + 2, 1, 1, 12).setValues([updatedRow]);\n          const freshRows = tSheet.getRange(2, 1, tSheet.getLastRow() - 1, 12).getValues();\n          return jsonResponse({ ok: true, teachers: freshRows });\n        }\n      }\n      return jsonResponse({ ok: false, error: 'Teacher ID \u0dc4\u0db8\u0dd4 \u0db1\u0ddc\u0dc0\u0dd3\u0dba.' });\n    }\n\n    // 7. Generic Tab Sync (Admin only \u2014 Teachers cannot overwrite or delete tabs)\n    if (action === 'syncTab') {\n      if (String(body.role || '') === 'teacher') {\n        return jsonResponse({ ok: false, error: '\u0d9c\u0dd4\u0dbb\u0dd4\u0dc0\u0dbb\u0dd4\u0db1\u0dca\u0da7 \u0daf\u0dad\u0dca\u0dad \u0db8\u0d9a\u0dcf \u0daf\u0dd0\u0db8\u0dd3\u0db8\u0da7 \u0dc4\u0ddd \u0dc3\u0db8\u0dca\u0db4\u0dd6\u0dbb\u0dca\u0dab \u0dc0\u0d9c\u0dd4 \u0dc0\u0dd9\u0db1\u0dc3\u0dca \u0d9a\u0dd2\u0dbb\u0dd3\u0db8\u0da7 \u0d85\u0dc0\u0dc3\u0dbb \u0db1\u0dd0\u0dad.' });\n      }\n      const sh = ss.getSheetByName(body.tabName);\n      if (!sh) return jsonResponse({ ok: false, error: 'Tab not found: ' + body.tabName });\n      const headers = body.headers || [];\n      const rows = body.rows || [];\n      sh.clearContents();\n      sh.getRange(1, 1, 1, headers.length).setValues([headers]);\n      if (rows.length > 0) {\n        sh.getRange(2, 1, rows.length, headers.length).setValues(rows);\n      }\n      return jsonResponse({ ok: true });\n    }\n\n    return jsonResponse({ ok: false, error: 'Unknown action' });\n  } catch (err) {\n    return jsonResponse({ ok: false, error: err.message });\n  } finally {\n    lock.releaseLock();\n  }\n}\n";
 
         async function autoProvisionAndUpdateAppsScript(targetSheetId, activeSchoolTitle) {
             if (!accessToken || !targetSheetId) return;
@@ -3975,6 +3984,7 @@
                 document.getElementById('loginScreen').classList.add('hidden');
                 document.getElementById('mainApp').classList.remove('hidden');
                 setSyncStatus('syncConnected', '#10b981');
+                startAutoSyncLoop();
                 statusEl.textContent = '';
                 setTimeout(updateChart, 120);
             } catch (err) {
@@ -4009,7 +4019,7 @@
             setSyncStatus('syncLoading', '#f59e0b');
             const res = await gapi.client.sheets.spreadsheets.values.batchGet({
                 spreadsheetId,
-                ranges: ['Settings!A2:B', 'Config!A2:B', 'Students!A2:I', 'Teachers!A2:L', 'Marks!A2:I']
+                ranges: ['Settings!A2:B', 'Config!A2:B', 'Students!A2:J', 'Teachers!A2:L', 'Marks!A2:I']
             });
             const ranges = res.result.valueRanges || [];
 
@@ -4036,7 +4046,7 @@
             registeredStudents = (ranges[2]?.values || []).map(r => ({
                 admissionNo: r[0] || '', fullName: r[1] || '', nameInitials: r[2] || '',
                 grade: r[3] || '', gender: normalizeGender(r[4]), dob: r[5] || '',
-                scholarship: normalizeYesNo(r[6]), address: r[7] || '', phone: r[8] || ''
+                scholarship: normalizeYesNo(r[6]), address: r[7] || '', phone: r[8] || '', createdBy: r[9] || ''
             })).filter(s => s.admissionNo);
 
             // Teachers
@@ -4215,7 +4225,7 @@
             registeredStudents = (bundle.students || []).map(r => ({
                 admissionNo: r[0] || '', fullName: r[1] || '', nameInitials: r[2] || '',
                 grade: r[3] || '', gender: normalizeGender(r[4]), dob: r[5] || '',
-                scholarship: normalizeYesNo(r[6]), address: r[7] || '', phone: r[8] || ''
+                scholarship: normalizeYesNo(r[6]), address: r[7] || '', phone: r[8] || '', createdBy: r[9] || ''
             })).filter(s => s.admissionNo);
 
             registeredTeachers = (bundle.teachers || []).map(r => ({
@@ -4291,6 +4301,7 @@
                 document.getElementById('loginScreen').classList.add('hidden');
                 document.getElementById('mainApp').classList.remove('hidden');
                 setSyncStatus('syncConnected', '#10b981');
+                startAutoSyncLoop();
                 statusEl.textContent = '';
                 showToast(`${t('teacherWelcome')} ${currentTeacherSession.name}!`, 'success');
                 setTimeout(updateChart, 120);
@@ -4348,9 +4359,9 @@
         async function syncStudentsToSheet() {
             const rows = registeredStudents.map(s => [
                 s.admissionNo, s.fullName, s.nameInitials, s.grade,
-                s.gender, s.dob, s.scholarship, s.address, s.phone
+                s.gender, s.dob, s.scholarship, s.address, s.phone, s.createdBy || 'ADMIN'
             ]);
-            await syncSheetTab('Students', ['admissionNo', 'fullName', 'nameInitials', 'grade', 'gender', 'dob', 'scholarship', 'address', 'phone'], rows);
+            await syncSheetTab('Students', ['admissionNo', 'fullName', 'nameInitials', 'grade', 'gender', 'dob', 'scholarship', 'address', 'phone', 'createdBy'], rows);
         }
 
         async function syncTeachersToSheet() {
@@ -4396,6 +4407,45 @@
             await syncSheetTab('Marks', ['id', 'name', 'term', 'grade', 'fullClassName', 'total', 'average', 'serialNo', 'marksJSON'], rows);
         }
 
+        let autoSyncTimer = null;
+        let isAutoSyncBusy = false;
+
+        async function silentBackgroundSync() {
+            if (isAutoSyncBusy || document.hidden) return;
+            if (!currentTeacherSession && !(spreadsheetId && accessToken)) return;
+            if (isEditableTarget(document.activeElement)) return;
+            isAutoSyncBusy = true;
+            try {
+                if (currentTeacherSession) {
+                    await loadAllDataViaGas();
+                } else if (spreadsheetId && accessToken) {
+                    await loadAllDataFromSheet();
+                }
+            } catch (err) {
+                console.warn('Auto-sync skipped:', err?.message || err);
+            } finally {
+                isAutoSyncBusy = false;
+            }
+        }
+
+        function startAutoSyncLoop() {
+            stopAutoSyncLoop();
+            autoSyncTimer = setInterval(silentBackgroundSync, 25000);
+        }
+
+        function stopAutoSyncLoop() {
+            if (autoSyncTimer) {
+                clearInterval(autoSyncTimer);
+                autoSyncTimer = null;
+            }
+        }
+
+        document.addEventListener('visibilitychange', () => {
+            if (!document.hidden && (currentTeacherSession || (spreadsheetId && accessToken))) {
+                silentBackgroundSync();
+            }
+        });
+
         async function syncAllDataNow() {
             try {
                 if (currentTeacherSession) {
@@ -4437,6 +4487,12 @@
             // 3. Hide/show Google Sheet direct open button
             const openSheetBtn = document.getElementById('btnOpenGoogleSheet');
             if (openSheetBtn) openSheetBtn.classList.toggle('hidden', isTeacher);
+
+            // 4. Strict Teacher RBAC: Hide all Delete & Curriculum-Modification Controls
+            ['btnDeleteGrade', 'btnDeleteSubject', 'btnEditGrade', 'btnEditSubject', 'btnAddGrade', 'btnAddSubject', 'btnSaveMapping'].forEach(btnId => {
+                const el = document.getElementById(btnId);
+                if (el) el.classList.toggle('hidden', isTeacher);
+            });
 
             // If teacher somehow had settings active, redirect to marks tab
             if (isTeacher && activeTab === 'settings') {
@@ -4524,6 +4580,7 @@
         }
 
         async function deleteSelectedGrade() {
+            if (currentTeacherSession) return showToast(t('toastTeacherNoDelete'), 'error');
             const sel = document.getElementById('manageGradeSelect');
             const target = sel.value;
             if (!target) return showToast(t('toastSelectFirst'), 'warning');
@@ -4611,6 +4668,7 @@
         }
 
         async function deleteSelectedSubject() {
+            if (currentTeacherSession) return showToast(t('toastTeacherNoDelete'), 'error');
             const sel = document.getElementById('manageSubjectSelect');
             const target = sel.value;
             if (!target) return showToast(t('toastSelectFirst'), 'warning');
@@ -6282,23 +6340,55 @@
             }
             if (phone && !/^\d{10}$/.test(phone)) return showToast(t('toastInvalidPhone'), 'warning');
 
+            const idx = registeredStudents.findIndex(s => s.admissionNo.toLowerCase() === admNo.toLowerCase());
+            const existingSt = idx > -1 ? registeredStudents[idx] : null;
+
+            if (currentTeacherSession && existingSt) {
+                const owner = String(existingSt.createdBy || '').trim().toLowerCase();
+                if (owner !== String(currentTeacherSession.id || '').trim().toLowerCase()) {
+                    return showToast(t('toastTeacherOwnEditOnly'), 'error');
+                }
+            }
+
             const obj = {
-                admissionNo: document.getElementById('reg_admNo').value.trim(),
-                fullName: document.getElementById('reg_fullName').value.trim(),
-                nameInitials: document.getElementById('reg_initialName').value.trim(),
+                admissionNo: admNo,
+                fullName,
+                nameInitials: initialName,
                 grade,
                 gender: document.getElementById('reg_gender').value || 'M',
-                dob: document.getElementById('reg_dob').value,
+                dob,
                 scholarship: document.getElementById('reg_scholarship').value || 'N',
                 address: document.getElementById('reg_address').value.trim(),
-                phone
+                phone,
+                createdBy: existingSt ? (existingSt.createdBy || 'ADMIN') : (currentTeacherSession ? currentTeacherSession.id : 'ADMIN')
             };
 
-            const idx = registeredStudents.findIndex(s => s.admissionNo === obj.admissionNo);
-            if (idx > -1) registeredStudents[idx] = obj;
-            else registeredStudents.push(obj);
-
-            await syncStudentsToSheet();
+            if (currentTeacherSession && (appsScriptUrl || '').trim()) {
+                setSyncStatus('syncSaving', '#f59e0b');
+                try {
+                    const res = await callGasApi({
+                        action: 'upsertStudent',
+                        role: 'teacher',
+                        actorId: currentTeacherSession.id,
+                        student: obj
+                    });
+                    if (Array.isArray(res.students)) {
+                        registeredStudents = res.students.map(r => ({
+                            admissionNo: r[0] || '', fullName: r[1] || '', nameInitials: r[2] || '',
+                            grade: r[3] || '', gender: normalizeGender(r[4]), dob: r[5] || '',
+                            scholarship: normalizeYesNo(r[6]), address: r[7] || '', phone: r[8] || '', createdBy: r[9] || ''
+                        })).filter(s => s.admissionNo);
+                    }
+                    setSyncStatus('syncSaved', '#10b981');
+                } catch (err) {
+                    setSyncStatus('syncFailed', '#ef4444');
+                    return showToast(err.message || t('syncFailed'), 'error');
+                }
+            } else {
+                if (idx > -1) registeredStudents[idx] = obj;
+                else registeredStudents.push(obj);
+                await syncStudentsToSheet();
+            }
             renderStudentsTable();
             loadStudentsForMarks(true);
             updateKPIs();
@@ -6348,8 +6438,12 @@
                 <td class="p-2.5">${escapeHtml(s.phone || '-')}</td>
                 <td class="p-2.5 hide-in-pdf">
                     <div class="inline-flex gap-1.5">
-                        <button type="button" class="btn-edit-student px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold" data-id="${escapeHtml(s.admissionNo)}">${escapeHtml(t('editBtn'))}</button>
-                        <button type="button" class="btn-del-student px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold" data-id="${escapeHtml(s.admissionNo)}">${escapeHtml(t('deleteBtn'))}</button>
+                        ${(!currentTeacherSession || String(s.createdBy || '').trim().toLowerCase() === String(currentTeacherSession.id || '').trim().toLowerCase())
+                            ? `<button type="button" class="btn-edit-student px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold" data-id="${escapeHtml(s.admissionNo)}">${escapeHtml(t('editBtn'))}</button>`
+                            : `<span class="text-[11px] font-semibold text-slate-400">${escapeHtml(t('readOnlyBadge'))}</span>`}
+                        ${!currentTeacherSession
+                            ? `<button type="button" class="btn-del-student px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold" data-id="${escapeHtml(s.admissionNo)}">${escapeHtml(t('deleteBtn'))}</button>`
+                            : ''}
                     </div>
                 </td>
             </tr>`).join('');
@@ -6365,6 +6459,9 @@
         function editStudent(admNo) {
             const s = registeredStudents.find(x => x.admissionNo === admNo);
             if (!s) return;
+            if (currentTeacherSession && String(s.createdBy || '').trim().toLowerCase() !== String(currentTeacherSession.id || '').trim().toLowerCase()) {
+                return showToast(t('toastTeacherOwnEditOnly'), 'error');
+            }
             editingStudentAdmNo = admNo;
             document.getElementById('reg_admNo').value = s.admissionNo;
             document.getElementById('reg_admNo').readOnly = true;
@@ -6382,6 +6479,7 @@
         }
 
         async function deleteStudent(admNo) {
+            if (currentTeacherSession) return showToast(t('toastTeacherNoDelete'), 'error');
             const ok = await openModal({
                 title: t('modalDeleteTitle'),
                 message: `${t('modalDeleteMsg')} (${admNo})`,
@@ -6432,11 +6530,37 @@
                 subjects: document.getElementById('treg_subjects_hidden').value
             };
 
-            const idx = registeredTeachers.findIndex(tc => tc.id === id);
-            if (idx > -1) registeredTeachers[idx] = obj;
-            else registeredTeachers.push(obj);
-
-            await syncTeachersToSheet();
+            if (currentTeacherSession) {
+                if (id.toLowerCase() !== String(currentTeacherSession.id || '').trim().toLowerCase()) {
+                    return showToast(t('toastTeacherOwnEditOnly'), 'error');
+                }
+                setSyncStatus('syncSaving', '#f59e0b');
+                try {
+                    const res = await callGasApi({
+                        action: 'updateOwnTeacher',
+                        role: 'teacher',
+                        actorId: currentTeacherSession.id,
+                        teacher: obj
+                    });
+                    if (Array.isArray(res.teachers)) {
+                        registeredTeachers = res.teachers.map(r => ({
+                            id: r[0] || '', name: r[1] || '', nic: r[2] || '', address: r[3] || '',
+                            qualifications: r[4] || '', salaryNo: r[5] || '', appointDate: r[6] || '',
+                            schoolAppointDate: r[7] || '', timetableDate: r[8] || '', phone: r[9] || '',
+                            classTeacher: normalizeClassTeacher(r[10]), subjects: r[11] || ''
+                        })).filter(tc => tc.id);
+                    }
+                    setSyncStatus('syncSaved', '#10b981');
+                } catch (err) {
+                    setSyncStatus('syncFailed', '#ef4444');
+                    return showToast(err.message || t('syncFailed'), 'error');
+                }
+            } else {
+                const idx = registeredTeachers.findIndex(tc => tc.id === id);
+                if (idx > -1) registeredTeachers[idx] = obj;
+                else registeredTeachers.push(obj);
+                await syncTeachersToSheet();
+            }
             renderTeachersTable();
             updateKPIs();
             resetTeacherForm();
@@ -6482,8 +6606,12 @@
                 <td class="p-2.5">${escapeHtml(tc.phone)}</td>
                 <td class="p-2.5 hide-in-pdf">
                     <div class="inline-flex gap-1.5">
-                        <button type="button" class="btn-edit-teacher px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold" data-id="${escapeHtml(tc.id)}">${escapeHtml(t('editBtn'))}</button>
-                        <button type="button" class="btn-del-teacher px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold" data-id="${escapeHtml(tc.id)}">${escapeHtml(t('deleteBtn'))}</button>
+                        ${(!currentTeacherSession || String(tc.id || '').trim().toLowerCase() === String(currentTeacherSession.id || '').trim().toLowerCase())
+                            ? `<button type="button" class="btn-edit-teacher px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold" data-id="${escapeHtml(tc.id)}">${escapeHtml(t('editBtn'))}</button>`
+                            : `<span class="text-[11px] font-semibold text-slate-400">${escapeHtml(t('readOnlyBadge'))}</span>`}
+                        ${!currentTeacherSession
+                            ? `<button type="button" class="btn-del-teacher px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold" data-id="${escapeHtml(tc.id)}">${escapeHtml(t('deleteBtn'))}</button>`
+                            : ''}
                     </div>
                 </td>
             </tr>`).join('');
@@ -6499,6 +6627,9 @@
         function editTeacher(id) {
             const tc = registeredTeachers.find(x => x.id === id);
             if (!tc) return;
+            if (currentTeacherSession && String(tc.id || '').trim().toLowerCase() !== String(currentTeacherSession.id || '').trim().toLowerCase()) {
+                return showToast(t('toastTeacherOwnEditOnly'), 'error');
+            }
             editingTeacherId = id;
             document.getElementById('treg_id').value = tc.id;
             document.getElementById('treg_id').readOnly = true;
@@ -6520,6 +6651,7 @@
         }
 
         async function deleteTeacher(id) {
+            if (currentTeacherSession) return showToast(t('toastTeacherNoDelete'), 'error');
             const ok = await openModal({
                 title: t('modalDeleteTitle'),
                 message: `${t('modalDeleteMsg')} (${id})`,
@@ -7475,6 +7607,7 @@
                     confirmDanger: true
                 });
                 if (!ok) return;
+                stopAutoSyncLoop();
                 accessToken = null;
                 spreadsheetId = null;
                 currentTeacherSession = null;
